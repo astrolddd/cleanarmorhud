@@ -1,20 +1,41 @@
 package com.github.astrolddd.cleanhud.screen;
 
-import com.astrolddd.commongui.screen.BaseConfigScreen;
-import com.astrolddd.commongui.screen.ConfigSection;
-import com.astrolddd.commongui.screen.ConfigTab;
-import com.astrolddd.commongui.theme.UiTheme;
-import com.astrolddd.commongui.widget.DropdownWidget.DropdownItem;
+import com.astrolddd.vanadium.hud.HudElement;
+import com.astrolddd.vanadium.hud.HudLayoutScreen;
+import com.astrolddd.vanadium.hud.HudRect;
+import com.astrolddd.vanadium.screen.BaseConfigScreen;
+import com.astrolddd.vanadium.screen.ConfigEntry;
+import com.astrolddd.vanadium.screen.ConfigSection;
+import com.astrolddd.vanadium.screen.ConfigTab;
+import com.astrolddd.vanadium.theme.UiTheme;
+import com.astrolddd.vanadium.widget.ColorButton;
+import com.astrolddd.vanadium.widget.ColorPickerDialog;
+import com.astrolddd.vanadium.widget.DropdownWidget.DropdownItem;
+import com.astrolddd.vanadium.widget.SmoothSlider;
+import com.astrolddd.vanadium.widget.Widget;
+import com.github.astrolddd.cleanhud.CleanHudClient;
 import com.github.astrolddd.cleanhud.config.*;
+import com.github.astrolddd.cleanhud.hud.ArmorHudRenderer;
+import com.mojang.blaze3d.platform.InputConstants;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.CharacterEvent;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.ItemStack;
 
 import java.util.List;
 import java.util.Locale;
+import java.util.function.IntConsumer;
+import java.util.function.IntSupplier;
 
 public class ArmorHudConfigScreen extends BaseConfigScreen {
     private final ArmorHudConfig config;
     private ArmorHudConfig workingCopy;
+    private ColorPickerDialog colorPickerDialog;
 
     public ArmorHudConfigScreen() {
         this(null);
@@ -25,8 +46,33 @@ public class ArmorHudConfigScreen extends BaseConfigScreen {
         this.config = ConfigManager.get();
         this.workingCopy = config.copy();
         UiTheme.setDarkMode(workingCopy.darkTheme);
-        UiTheme.setTransparency(workingCopy.guiOpacity);
+        UiTheme.initClassicTransparency(workingCopy.guiOpacity);
+        if (getThemeConfig() != null) {
+            getThemeConfig().setTransparency(UiTheme.getTransparency());
+        }
         this.guiScaleMultiplier = workingCopy.guiScale;
+    }
+
+    public boolean isColorPickerActive() {
+        return colorPickerDialog != null && colorPickerDialog.isActive();
+    }
+
+    private void openColorPicker(String title, int initialColor, ColorButton targetButton, IntConsumer onApplied) {
+        colorPickerDialog = new ColorPickerDialog(title, false);
+        colorPickerDialog.x = (this.width - colorPickerDialog.width) / 2;
+        colorPickerDialog.y = (this.height - colorPickerDialog.height) / 2;
+        colorPickerDialog.open(initialColor | 0xFF000000, argb -> {
+            int opaque = argb | 0xFF000000;
+            onApplied.accept(opaque);
+            if (targetButton != null) {
+                targetButton.setColor(opaque);
+            }
+            onSettingChanged();
+        }, null);
+    }
+
+    public void openColorPickerForTest(String title, int initialColor, IntConsumer onApplied) {
+        openColorPicker(title, initialColor, null, onApplied);
     }
 
     @Override
@@ -38,6 +84,8 @@ public class ArmorHudConfigScreen extends BaseConfigScreen {
             workingCopy.enabled = v;
             onSettingChanged();
         });
+
+        displaySec.addKeybind("Keybind", CleanHudClient.OPEN_CONFIG_KEY);
 
         var alignmentItems = List.of(
             new DropdownItem<>(HudAlignment.VERTICAL, "Vertical", null),
@@ -77,6 +125,24 @@ public class ArmorHudConfigScreen extends BaseConfigScreen {
                 onSettingChanged();
             });
 
+        ConfigSection armorSlotsSec = layoutTab.addSection("Armor Slots", "Toggle visibility for individual armor pieces");
+        armorSlotsSec.addToggle("Show Helmet", workingCopy.showHelmet, v -> {
+            workingCopy.showHelmet = v;
+            onSettingChanged();
+        });
+        armorSlotsSec.addToggle("Show Chestplate", workingCopy.showChestplate, v -> {
+            workingCopy.showChestplate = v;
+            onSettingChanged();
+        });
+        armorSlotsSec.addToggle("Show Leggings", workingCopy.showLeggings, v -> {
+            workingCopy.showLeggings = v;
+            onSettingChanged();
+        });
+        armorSlotsSec.addToggle("Show Boots", workingCopy.showBoots, v -> {
+            workingCopy.showBoots = v;
+            onSettingChanged();
+        });
+
         ConfigSection bgSec = layoutTab.addSection("Background & Outline", "Slot appearance, opacity, and borders");
         bgSec.addToggle("Item Background", workingCopy.showBackground, v -> {
             workingCopy.showBackground = v;
@@ -103,11 +169,17 @@ public class ArmorHudConfigScreen extends BaseConfigScreen {
         ConfigSection readoutSec = durTab.addSection("Durability Readout", "Text format, scale, and numeric values");
         var modeItems = List.of(
             new DropdownItem<>(DurabilityMode.PERCENTAGE, "Percentage (%)", null),
-            new DropdownItem<>(DurabilityMode.NUMERIC, "Numeric (Current/Max)", null),
+            new DropdownItem<>(DurabilityMode.NUMERIC, "Numeric", null),
+            new DropdownItem<>(DurabilityMode.CURRENT_MAX, "Current / Max", null),
             new DropdownItem<>(DurabilityMode.NONE, "Off (Hidden)", null)
         );
         readoutSec.addDropdown("Durability Display", modeItems, workingCopy.durabilityMode, m -> {
             workingCopy.durabilityMode = m;
+            onSettingChanged();
+        });
+
+        readoutSec.addToggle("Hide at Full Durability", workingCopy.hideWhenFullDurability, v -> {
+            workingCopy.hideWhenFullDurability = v;
             onSettingChanged();
         });
 
@@ -118,6 +190,18 @@ public class ArmorHudConfigScreen extends BaseConfigScreen {
         );
         readoutSec.addDropdown("Text Position", posItems, workingCopy.durabilityTextPosition, p -> {
             workingCopy.durabilityTextPosition = p;
+            onSettingChanged();
+        });
+
+        var warnPosItems = List.of(
+            new DropdownItem<>(WarningPosition.AUTO, "Auto", null),
+            new DropdownItem<>(WarningPosition.ABOVE, "Above", null),
+            new DropdownItem<>(WarningPosition.BELOW, "Below", null),
+            new DropdownItem<>(WarningPosition.LEFT, "Left", null),
+            new DropdownItem<>(WarningPosition.RIGHT, "Right", null)
+        );
+        readoutSec.addDropdown("Warning Position", warnPosItems, workingCopy.warningPosition, p -> {
+            workingCopy.warningPosition = p;
             onSettingChanged();
         });
 
@@ -138,6 +222,73 @@ public class ArmorHudConfigScreen extends BaseConfigScreen {
             workingCopy.matchTextColorToBar = v;
             onSettingChanged();
         });
+
+        ConfigSection customColorSec = durTab.addSection("Custom Color Thresholds", "Override durability bar and text colors by percentage");
+        customColorSec.addToggle("Use Custom Colors", workingCopy.customDurabilityColors, v -> {
+            workingCopy.customDurabilityColors = v;
+            onSettingChanged();
+        });
+
+        final SmoothSlider[] thresholdSliders = new SmoothSlider[3];
+        addThresholdSlider(customColorSec, "High Threshold", 3, 99, 60,
+            () -> workingCopy.thresholdHigh,
+            val -> {
+                workingCopy.thresholdHigh = Math.clamp(val, 3, 99);
+                if (workingCopy.thresholdMedium >= workingCopy.thresholdHigh) {
+                    workingCopy.thresholdMedium = workingCopy.thresholdHigh - 1;
+                    if (thresholdSliders[1] != null) thresholdSliders[1].setValue(workingCopy.thresholdMedium);
+                }
+                if (workingCopy.thresholdLow >= workingCopy.thresholdMedium) {
+                    workingCopy.thresholdLow = workingCopy.thresholdMedium - 1;
+                    if (thresholdSliders[2] != null) thresholdSliders[2].setValue(workingCopy.thresholdLow);
+                }
+                onSettingChanged();
+            },
+            s -> thresholdSliders[0] = s);
+
+        addColorRow(customColorSec, "High Color", "High Durability Color",
+            () -> workingCopy.colorHigh, c -> workingCopy.colorHigh = c);
+
+        addThresholdSlider(customColorSec, "Medium Threshold", 2, 98, 40,
+            () -> workingCopy.thresholdMedium,
+            val -> {
+                workingCopy.thresholdMedium = Math.clamp(val, 2, 98);
+                if (workingCopy.thresholdHigh <= workingCopy.thresholdMedium) {
+                    workingCopy.thresholdHigh = workingCopy.thresholdMedium + 1;
+                    if (thresholdSliders[0] != null) thresholdSliders[0].setValue(workingCopy.thresholdHigh);
+                }
+                if (workingCopy.thresholdLow >= workingCopy.thresholdMedium) {
+                    workingCopy.thresholdLow = workingCopy.thresholdMedium - 1;
+                    if (thresholdSliders[2] != null) thresholdSliders[2].setValue(workingCopy.thresholdLow);
+                }
+                onSettingChanged();
+            },
+            s -> thresholdSliders[1] = s);
+
+        addColorRow(customColorSec, "Medium Color", "Medium Durability Color",
+            () -> workingCopy.colorMedium, c -> workingCopy.colorMedium = c);
+
+        addThresholdSlider(customColorSec, "Low Threshold", 1, 97, 20,
+            () -> workingCopy.thresholdLow,
+            val -> {
+                workingCopy.thresholdLow = Math.clamp(val, 1, 97);
+                if (workingCopy.thresholdMedium <= workingCopy.thresholdLow) {
+                    workingCopy.thresholdMedium = workingCopy.thresholdLow + 1;
+                    if (thresholdSliders[1] != null) thresholdSliders[1].setValue(workingCopy.thresholdMedium);
+                }
+                if (workingCopy.thresholdHigh <= workingCopy.thresholdMedium) {
+                    workingCopy.thresholdHigh = workingCopy.thresholdMedium + 1;
+                    if (thresholdSliders[0] != null) thresholdSliders[0].setValue(workingCopy.thresholdHigh);
+                }
+                onSettingChanged();
+            },
+            s -> thresholdSliders[2] = s);
+
+        addColorRow(customColorSec, "Low Color", "Low Durability Color",
+            () -> workingCopy.colorLow, c -> workingCopy.colorLow = c);
+
+        addColorRow(customColorSec, "Critical (< Low) Color", "Critical Durability Color",
+            () -> workingCopy.colorCritical, c -> workingCopy.colorCritical = c);
 
         ConfigTab handsTab = addTab("Hand Slots");
 
@@ -167,6 +318,16 @@ public class ArmorHudConfigScreen extends BaseConfigScreen {
             onSettingChanged();
         });
 
+        ConfigSection handCountsSec = handsTab.addSection("Hand Item Counts", "Stack counters for non-damageable hand items");
+        handCountsSec.addToggle("Show Stack Count (Hand Items)", workingCopy.showStackCount, v -> {
+            workingCopy.showStackCount = v;
+            onSettingChanged();
+        });
+        handCountsSec.addToggle("Count Total in Inventory", workingCopy.countMatchingInventoryItems, v -> {
+            workingCopy.countMatchingInventoryItems = v;
+            onSettingChanged();
+        });
+
         ConfigTab warningsTab = addTab("Warnings");
 
         ConfigSection alertsSec = warningsTab.addSection("Durability Alerts", "Item break warnings and sound cues");
@@ -175,25 +336,42 @@ public class ArmorHudConfigScreen extends BaseConfigScreen {
             onSettingChanged();
         });
 
+        alertsSec.addToggle("Blink / Pulse Low Durability", workingCopy.pulseLowDurabilityIcon, v -> {
+            workingCopy.pulseLowDurabilityIcon = v;
+            onSettingChanged();
+        });
+
+        alertsSec.addSlider("Pulse Speed", 0.5, 3.0, workingCopy.pulseSpeed, 1.0,
+            val -> String.format(Locale.ROOT, "%.1fx", val),
+            val -> {
+                workingCopy.pulseSpeed = Math.round(val.floatValue() * 10.0f) / 10.0f;
+                onSettingChanged();
+            });
+
         alertsSec.addToggle("Play Break Sound", workingCopy.playBreakSound, v -> {
             workingCopy.playBreakSound = v;
             onSettingChanged();
         });
 
-        alertsSec.getEntries().add(new com.astrolddd.commongui.screen.ConfigEntry() {
+        alertsSec.getEntries().add(new ConfigEntry() {
+            @Override
+            public String label() {
+                return "Sound Plays";
+            }
+
             @Override
             public int getHeight() {
                 return 23;
             }
 
             @Override
-            public List<com.astrolddd.commongui.widget.Widget> createWidgets(int x, int y, int width) {
+            public List<Widget> createWidgets(int x, int y, int width) {
                 int ctrlW = 52;
                 int labelW = width - ctrlW - 8;
-                com.astrolddd.commongui.widget.Widget labelWidget = new com.astrolddd.commongui.widget.Widget(x, y, labelW, 23) {
+                Widget labelWidget = new Widget(x, y, labelW, 23) {
                     @Override
-                    public void extractWidgetRenderState(net.minecraft.client.gui.GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
-                        net.minecraft.client.gui.Font f = net.minecraft.client.Minecraft.getInstance().font;
+                    public void extractWidgetRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
+                        Font f = Minecraft.getInstance().font;
                         g.text(f, UiTheme.text("Sound Plays"), this.x, this.y + 5, UiTheme.TEXT_PRIMARY, false);
                     }
                 };
@@ -212,26 +390,31 @@ public class ArmorHudConfigScreen extends BaseConfigScreen {
                 onSettingChanged();
             });
 
-        alertsSec.getEntries().add(new com.astrolddd.commongui.screen.ConfigEntry() {
+        alertsSec.getEntries().add(new ConfigEntry() {
+            @Override
+            public String label() {
+                return "Test Sound";
+            }
+
             @Override
             public int getHeight() {
                 return 23;
             }
 
             @Override
-            public List<com.astrolddd.commongui.widget.Widget> createWidgets(int x, int y, int width) {
+            public List<Widget> createWidgets(int x, int y, int width) {
                 int btnW = 64;
                 int labelW = width - btnW - 8;
-                com.astrolddd.commongui.widget.Widget labelWidget = new com.astrolddd.commongui.widget.Widget(x, y, labelW, 23) {
+                Widget labelWidget = new Widget(x, y, labelW, 23) {
                     @Override
-                    public void extractWidgetRenderState(net.minecraft.client.gui.GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
-                        net.minecraft.client.gui.Font f = net.minecraft.client.Minecraft.getInstance().font;
+                    public void extractWidgetRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
+                        Font f = Minecraft.getInstance().font;
                         g.text(f, UiTheme.text("Test Sound"), this.x, this.y + 5, UiTheme.TEXT_PRIMARY, false);
                     }
                 };
-                com.astrolddd.commongui.widget.RoundedButton testBtn = new com.astrolddd.commongui.widget.RoundedButton(
+                com.astrolddd.vanadium.widget.RoundedButton testBtn = new com.astrolddd.vanadium.widget.RoundedButton(
                     x + width - btnW, y + 2, btnW, 17, Component.literal("Play"),
-                    b -> com.github.astrolddd.cleanhud.CleanHudClient.triggerWarningSoundBurst(workingCopy.breakSoundCount, workingCopy.breakSoundInterval)
+                    b -> CleanHudClient.triggerWarningSoundBurst(workingCopy.breakSoundCount, workingCopy.breakSoundInterval)
                 );
                 return List.of(labelWidget, testBtn);
             }
@@ -262,22 +445,239 @@ public class ArmorHudConfigScreen extends BaseConfigScreen {
                 onSettingChanged();
             });
 
-        windowSec.addSlider("Transparency Level", 0.20, 1.00, workingCopy.guiOpacity, 0.80,
+        double currentOpacity = UiTheme.isModernStyle() ? UiTheme.getTransparency() : workingCopy.guiOpacity;
+        double defaultOpacity = UiTheme.isModernStyle() ? 0.85 : 0.80;
+        windowSec.addSlider("Transparency Level", 0.20, 1.00, currentOpacity, defaultOpacity,
             val -> val >= 0.99 ? "100% (Opaque)" : String.format(Locale.ROOT, "%.0f%%", val * 100),
             val -> {
-                workingCopy.guiOpacity = val.floatValue();
-                UiTheme.setTransparency(workingCopy.guiOpacity);
+                setWindowTransparency(val.floatValue());
+                if (!UiTheme.isModernStyle()) {
+                    workingCopy.guiOpacity = val.floatValue();
+                }
                 onSettingChanged();
             });
     }
 
+    private void addThresholdSlider(ConfigSection sec, String label, int min, int max, int defVal,
+                                    IntSupplier getter, IntConsumer setter, java.util.function.Consumer<SmoothSlider> refConsumer) {
+        sec.getEntries().add(new ConfigEntry() {
+            @Override
+            public String label() {
+                return label;
+            }
+
+            @Override
+            public int getHeight() {
+                return 23;
+            }
+
+            @Override
+            public List<Widget> createWidgets(int x, int y, int width) {
+                Minecraft mc = Minecraft.getInstance();
+                Font font = mc != null ? mc.font : null;
+                int textW = font != null ? font.width(UiTheme.text(label)) : 70;
+                int valTextBudget = 40;
+                int trackW = Math.clamp((long) width - textW - 14 - valTextBudget, 48, 96);
+                int sliderX = x + width - trackW - valTextBudget;
+                int labelW = sliderX - x - 6;
+                Widget labelWidget = new Widget(x, y, labelW, 23) {
+                    @Override
+                    public void extractWidgetRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
+                        Font f = Minecraft.getInstance().font;
+                        g.text(f, UiTheme.text(label), this.x, this.y + 5, UiTheme.TEXT_PRIMARY, false);
+                    }
+                };
+                SmoothSlider slider = new SmoothSlider(
+                    sliderX, y + 3, trackW, 15, min, max, getter.getAsInt(), defVal,
+                    val -> String.format(Locale.ROOT, "%.0f%%", val),
+                    v -> setter.accept((int) Math.round(v))
+                );
+                slider.setIntegerMode(true);
+                slider.setAccessibleLabel(label);
+                refConsumer.accept(slider);
+                return List.of(labelWidget, slider);
+            }
+        });
+    }
+
+    private void addColorRow(ConfigSection sec, String label, String pickerTitle, IntSupplier getter, IntConsumer setter) {
+        sec.getEntries().add(new ConfigEntry() {
+            @Override
+            public String label() {
+                return label;
+            }
+
+            @Override
+            public int getHeight() {
+                return 23;
+            }
+
+            @Override
+            public List<Widget> createWidgets(int x, int y, int width) {
+                int btnW = 68;
+                int labelW = width - btnW - 8;
+                Widget labelWidget = new Widget(x, y, labelW, 23) {
+                    @Override
+                    public void extractWidgetRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
+                        Font f = Minecraft.getInstance().font;
+                        g.text(f, UiTheme.text(label), this.x, this.y + 5, UiTheme.TEXT_PRIMARY, false);
+                    }
+                };
+                ColorButton btn = new ColorButton(
+                    x + width - btnW, y + 3, btnW, 17, getter.getAsInt(),
+                    b -> openColorPicker(pickerTitle, getter.getAsInt(), b, setter)
+                );
+                btn.setAccessibleLabel(label);
+                return List.of(labelWidget, btn);
+            }
+        });
+    }
+
+    public static HudLayoutScreen createHudLayoutScreen(Screen parent, ArmorHudConfig targetConfig, Runnable onSave) {
+        Minecraft mc = Minecraft.getInstance();
+        int initialW = (mc != null && mc.getWindow() != null && mc.getWindow().getGuiScaledWidth() > 0)
+            ? mc.getWindow().getGuiScaledWidth() : 854;
+        int initialH = (mc != null && mc.getWindow() != null && mc.getWindow().getGuiScaledHeight() > 0)
+            ? mc.getWindow().getGuiScaledHeight() : 480;
+        int[] screenSize = { initialW, initialH };
+
+        HudElement armorHudElement = HudElement.builder("armor_hud", "Armor HUD")
+            .minVisiblePx(ArmorHudRenderer.MIN_VISIBLE_PX)
+            .bounds((sw, sh) -> {
+                screenSize[0] = sw;
+                screenSize[1] = sh;
+                List<ItemStack> stacks = ArmorHudRenderer.previewStacks(targetConfig);
+                ArmorHudRenderer.HudBounds b = ArmorHudRenderer.visualBounds(targetConfig, stacks, sw, sh);
+                return new HudRect(b.x(), b.y(), b.width(), b.height());
+            })
+            .position(
+                () -> {
+                    List<ItemStack> stacks = ArmorHudRenderer.previewStacks(targetConfig);
+                    ArmorHudRenderer.HudBounds b = ArmorHudRenderer.visualBounds(targetConfig, stacks, screenSize[0], screenSize[1]);
+                    return b.x() - b.offsetX();
+                },
+                x -> {
+                    targetConfig.useRelativePosition = true;
+                    targetConfig.posX = screenSize[0] > 0 ? (float) x / screenSize[0] : 0.0f;
+                },
+                () -> {
+                    List<ItemStack> stacks = ArmorHudRenderer.previewStacks(targetConfig);
+                    ArmorHudRenderer.HudBounds b = ArmorHudRenderer.visualBounds(targetConfig, stacks, screenSize[0], screenSize[1]);
+                    return b.y() - b.offsetY();
+                },
+                y -> {
+                    targetConfig.useRelativePosition = true;
+                    targetConfig.posY = screenSize[1] > 0 ? (float) y / screenSize[1] : 0.0f;
+                }
+            )
+            .resizable(
+                () -> targetConfig.scale,
+                s -> targetConfig.scale = Math.round(Math.clamp(s, 0.50f, 2.50f) * 100.0f) / 100.0f,
+                0.50f,
+                2.50f,
+                1.0f,
+                val -> String.format(Locale.ROOT, "%.2fx", val)
+            )
+            .renderer((g, ctx) -> {
+                int sw = g.guiWidth() > 0 ? g.guiWidth() : screenSize[0];
+                int sh = g.guiHeight() > 0 ? g.guiHeight() : screenSize[1];
+                screenSize[0] = sw;
+                screenSize[1] = sh;
+                List<ItemStack> stacks = ArmorHudRenderer.previewStacks(targetConfig);
+                ArmorHudRenderer.renderEditor(g, targetConfig, stacks, sw, sh);
+            })
+            .onReset(() -> {
+                targetConfig.posX = 0.02f;
+                targetConfig.posY = 0.55f;
+                targetConfig.scale = 1.0f;
+                targetConfig.useRelativePosition = true;
+            })
+            .build();
+
+        return new HudLayoutScreen(
+            parent,
+            Component.translatable("screen.cleanhud.reposition"),
+            List.of(armorHudElement),
+            "armor_hud",
+            onSave
+        );
+    }
+
     private void openMoveHudScreen() {
         if (minecraft != null) {
-            minecraft.setScreenAndShow(new HudRepositionScreen(this, workingCopy, () -> {
+            BaseConfigScreen.openScreen(minecraft, createHudLayoutScreen(this, workingCopy, () -> {
                 config.apply(workingCopy);
                 ConfigManager.save();
             }));
         }
+    }
+
+    @Override
+    public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
+        boolean pickerActive = isColorPickerActive();
+        super.extractRenderState(g, pickerActive ? -9999 : mouseX, pickerActive ? -9999 : mouseY, delta);
+        if (pickerActive) {
+            colorPickerDialog.render(g, width, height, mouseX, mouseY, delta);
+        }
+    }
+
+    @Override
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        if (isColorPickerActive()) {
+            return colorPickerDialog.mouseClicked(event, doubleClick);
+        }
+        return super.mouseClicked(event, doubleClick);
+    }
+
+    @Override
+    public boolean mouseDragged(MouseButtonEvent event, double deltaX, double deltaY) {
+        if (isColorPickerActive()) {
+            return colorPickerDialog.mouseDragged(event, deltaX, deltaY);
+        }
+        return super.mouseDragged(event, deltaX, deltaY);
+    }
+
+    @Override
+    public boolean mouseReleased(MouseButtonEvent event) {
+        if (isColorPickerActive()) {
+            return colorPickerDialog.mouseReleased(event);
+        }
+        return super.mouseReleased(event);
+    }
+
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
+        if (isColorPickerActive()) {
+            return true;
+        }
+        return super.mouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount);
+    }
+
+    @Override
+    public boolean keyPressed(KeyEvent event) {
+        if (isColorPickerActive()) {
+            int key = event != null ? event.key() : 0;
+            if (key == InputConstants.KEY_ESCAPE) {
+                colorPickerDialog.cancel();
+                return true;
+            }
+            if (key == InputConstants.KEY_RETURN || key == InputConstants.KEY_NUMPADENTER) {
+                colorPickerDialog.apply();
+                return true;
+            }
+            colorPickerDialog.keyPressed(event);
+            return true;
+        }
+        return super.keyPressed(event);
+    }
+
+    @Override
+    public boolean charTyped(CharacterEvent event) {
+        if (isColorPickerActive()) {
+            colorPickerDialog.charTyped(event);
+            return true;
+        }
+        return super.charTyped(event);
     }
 
     @Override
@@ -290,8 +690,21 @@ public class ArmorHudConfigScreen extends BaseConfigScreen {
     protected void onResetDefaults() {
         workingCopy = new ArmorHudConfig();
         UiTheme.setDarkMode(workingCopy.darkTheme);
-        UiTheme.setTransparency(workingCopy.guiOpacity);
+        UiTheme.initClassicTransparency(workingCopy.guiOpacity);
+        if (UiTheme.isModernStyle()) {
+            UiTheme.resetModernTransparency();
+        }
+        if (!UiTheme.isModernStyle()) {
+            setWindowTransparency(workingCopy.guiOpacity);
+        } else if (getThemeConfig() != null) {
+            getThemeConfig().setTransparency(UiTheme.getTransparency());
+        }
         setGuiScaleMultiplier(workingCopy.guiScale);
+    }
+
+    @Override
+    protected void onStyleToggled(boolean modernStyle) {
+        rebuildTabs();
     }
 
     @Override
@@ -302,11 +715,11 @@ public class ArmorHudConfigScreen extends BaseConfigScreen {
     }
 
     public static void drawRoundedRect(net.minecraft.client.gui.GuiGraphicsExtractor graphics, int x, int y, int width, int height, int radius, int color) {
-        com.astrolddd.commongui.draw.Draw.roundedRect(graphics, x, y, width, height, radius, color);
+        com.astrolddd.vanadium.draw.Draw.roundedRect(graphics, x, y, width, height, radius, color);
     }
 
     public static void drawRoundedPanel(net.minecraft.client.gui.GuiGraphicsExtractor graphics, int x, int y, int width, int height, int radius, int background, int border) {
-        com.astrolddd.commongui.draw.Draw.roundedRect(graphics, x, y, width, height, radius, background);
-        com.astrolddd.commongui.draw.Draw.roundedOutline(graphics, x, y, width, height, radius, 1, border);
+        com.astrolddd.vanadium.draw.Draw.roundedRect(graphics, x, y, width, height, radius, background);
+        com.astrolddd.vanadium.draw.Draw.roundedOutline(graphics, x, y, width, height, radius, 1, border);
     }
 }

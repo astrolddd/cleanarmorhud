@@ -27,6 +27,3 @@ public enum HudAlignment {
 		return VERTICAL;
 	}
 }
-
-
-

@@ -1,10 +1,10 @@
 package com.github.astrolddd.cleanhud.screen;
 
-import com.astrolddd.commongui.anim.Anim;
-import com.astrolddd.commongui.draw.Draw;
-import com.astrolddd.commongui.draw.Icons;
-import com.astrolddd.commongui.theme.UiTheme;
-import com.astrolddd.commongui.widget.Widget;
+import com.astrolddd.vanadium.anim.Anim;
+import com.astrolddd.vanadium.draw.Draw;
+import com.astrolddd.vanadium.draw.Icons;
+import com.astrolddd.vanadium.theme.UiTheme;
+import com.astrolddd.vanadium.widget.Widget;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -122,7 +122,7 @@ public class NumberStepperWidget extends Widget {
 	}
 
 	private void stepValue(int delta) {
-		int next = (int) Math.clamp((long) value + delta, (long) min, (long) max);
+		int next = Math.clamp(value + delta, min, max);
 		if (next != value || !text.equals(String.valueOf(next))) {
 			value = next;
 			text = String.valueOf(value);

@@ -33,6 +33,7 @@
   "option.cleanhud.hide_vanilla": "Hide Vanilla Armor Bar",
   "durability_mode.cleanhud.percentage": "Percentage",
   "durability_mode.cleanhud.numeric": "Numeric",
+  "durability_mode.cleanhud.current_max": "Current / Max",
   "durability_mode.cleanhud.none": "Hidden",
   "text_position.cleanhud.right": "Right",
   "text_position.cleanhud.left": "Left",

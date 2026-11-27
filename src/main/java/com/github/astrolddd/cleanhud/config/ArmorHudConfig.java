@@ -38,13 +38,33 @@ public class ArmorHudConfig {
 	public boolean hideVanillaArmorBar = false;
 	public boolean durabilityWarning = false;
 	public int durabilityWarningThreshold = 20;
+	public WarningPosition warningPosition = WarningPosition.AUTO;
 	public GuiTheme guiTheme = GuiTheme.DEFAULT;
 	public boolean darkTheme = false;
 	public float guiScale = 1.0f;
 	public float guiOpacity = 0.80f;
 
+	public boolean hideWhenFullDurability = false;
+	public boolean showStackCount = true;
+	public boolean countMatchingInventoryItems = false;
+	public boolean pulseLowDurabilityIcon = false;
+	public float pulseSpeed = 1.0f;
+	public boolean showHelmet = true;
+	public boolean showChestplate = true;
+	public boolean showLeggings = true;
+	public boolean showBoots = true;
+	public boolean customDurabilityColors = false;
+	public int thresholdHigh = 60;
+	public int thresholdMedium = 40;
+	public int thresholdLow = 20;
+	public int colorHigh = 0xFF35FF5A;
+	public int colorMedium = 0xFFFFE24A;
+	public int colorLow = 0xFFFFA033;
+	public int colorCritical = 0xFFFF3B3B;
+
 	public int savedVerticalSpacing = 1;
 	public DurabilityTextPosition savedVerticalTextPosition = DurabilityTextPosition.RIGHT;
+	public float savedVerticalTextScale = 1.0f;
 
 	public void setAlignment(HudAlignment newAlignment) {
 		if (this.alignment == newAlignment) {
@@ -53,13 +73,16 @@ public class ArmorHudConfig {
 		if (newAlignment == HudAlignment.HORIZONTAL) {
 			this.savedVerticalSpacing = this.spacing;
 			this.savedVerticalTextPosition = this.durabilityTextPosition;
+			this.savedVerticalTextScale = this.durabilityTextScale;
 			this.alignment = HudAlignment.HORIZONTAL;
 			this.spacing = 5;
 			this.durabilityTextPosition = DurabilityTextPosition.BELOW;
+			this.durabilityTextScale = 0.75f;
 		} else {
 			this.alignment = HudAlignment.VERTICAL;
 			this.spacing = this.savedVerticalSpacing;
 			this.durabilityTextPosition = this.savedVerticalTextPosition != null ? this.savedVerticalTextPosition : DurabilityTextPosition.RIGHT;
+			this.durabilityTextScale = clamp(this.savedVerticalTextScale, 0.5f, 1.5f);
 		}
 	}
 
@@ -93,12 +116,31 @@ public class ArmorHudConfig {
 		copy.hideVanillaArmorBar = hideVanillaArmorBar;
 		copy.durabilityWarning = durabilityWarning;
 		copy.durabilityWarningThreshold = durabilityWarningThreshold;
+		copy.warningPosition = warningPosition;
 		copy.guiTheme = guiTheme;
 		copy.darkTheme = darkTheme;
 		copy.guiScale = guiScale;
 		copy.guiOpacity = guiOpacity;
+		copy.hideWhenFullDurability = hideWhenFullDurability;
+		copy.showStackCount = showStackCount;
+		copy.countMatchingInventoryItems = countMatchingInventoryItems;
+		copy.pulseLowDurabilityIcon = pulseLowDurabilityIcon;
+		copy.pulseSpeed = pulseSpeed;
+		copy.showHelmet = showHelmet;
+		copy.showChestplate = showChestplate;
+		copy.showLeggings = showLeggings;
+		copy.showBoots = showBoots;
+		copy.customDurabilityColors = customDurabilityColors;
+		copy.thresholdHigh = thresholdHigh;
+		copy.thresholdMedium = thresholdMedium;
+		copy.thresholdLow = thresholdLow;
+		copy.colorHigh = colorHigh;
+		copy.colorMedium = colorMedium;
+		copy.colorLow = colorLow;
+		copy.colorCritical = colorCritical;
 		copy.savedVerticalSpacing = savedVerticalSpacing;
 		copy.savedVerticalTextPosition = savedVerticalTextPosition;
+		copy.savedVerticalTextScale = savedVerticalTextScale;
 		return copy;
 	}
 
@@ -132,6 +174,9 @@ public class ArmorHudConfig {
 		padding = clamp(padding, 0, 8);
 		backgroundOpacity = clamp(backgroundOpacity, 0.0f, 1.0f);
 		durabilityWarningThreshold = clamp(durabilityWarningThreshold, 1, 100);
+		if (warningPosition == null) {
+			warningPosition = WarningPosition.AUTO;
+		}
 		breakSoundCount = clamp(breakSoundCount, 1, 99);
 		breakSoundInterval = clamp(breakSoundInterval, 0.1f, 10.0f);
 		if (durabilityMode == null) {
@@ -148,6 +193,7 @@ public class ArmorHudConfig {
 		if (savedVerticalTextPosition == null) {
 			savedVerticalTextPosition = DurabilityTextPosition.RIGHT;
 		}
+		savedVerticalTextScale = clamp(savedVerticalTextScale, 0.5f, 1.5f);
 		if (mainHandPosition == null) {
 			mainHandPosition = MainHandPosition.ABOVE;
 		}
@@ -156,15 +202,30 @@ public class ArmorHudConfig {
 		}
 		guiScale = clamp(guiScale, 0.70f, 1.30f);
 		guiOpacity = clamp(guiOpacity, 0.20f, 1.00f);
+		if (!Float.isFinite(pulseSpeed)) pulseSpeed = 1.0f;
+		pulseSpeed = clamp(pulseSpeed, 0.5f, 3.0f);
+		thresholdLow = clamp(thresholdLow, 1, 97);
+		thresholdMedium = clamp(thresholdMedium, thresholdLow + 1, 98);
+		thresholdHigh = clamp(thresholdHigh, thresholdMedium + 1, 99);
+		colorHigh = normalizeOpaqueColor(colorHigh, 0xFF35FF5A);
+		colorMedium = normalizeOpaqueColor(colorMedium, 0xFFFFE24A);
+		colorLow = normalizeOpaqueColor(colorLow, 0xFFFFA033);
+		colorCritical = normalizeOpaqueColor(colorCritical, 0xFFFF3B3B);
 		if (useRelativePosition) {
-			posX = clamp(posX, 0.0f, 1.0f);
-			posY = clamp(posY, 0.0f, 1.0f);
+			if (!Float.isFinite(posX)) posX = 0.02f;
+			if (!Float.isFinite(posY)) posY = 0.55f;
+			posX = clamp(posX, -1.0f, 2.0f);
+			posY = clamp(posY, -1.0f, 2.0f);
 		}
 		if (showOutline && !vanillaStyle) {
 			vanillaStyle = true;
 		}
 		showOutline = isVanillaStyle();
 		vanillaStyle = showOutline;
+	}
+
+	private static int normalizeOpaqueColor(int color, int fallback) {
+		return color == 0 ? fallback : (color | 0xFF000000);
 	}
 
 	private static int clamp(int value, int min, int max) {
@@ -207,10 +268,28 @@ public class ArmorHudConfig {
 			hideVanillaArmorBar == other.hideVanillaArmorBar &&
 			durabilityWarning == other.durabilityWarning &&
 			durabilityWarningThreshold == other.durabilityWarningThreshold &&
+			warningPosition == other.warningPosition &&
 			guiTheme == other.guiTheme &&
 			darkTheme == other.darkTheme &&
 			Float.compare(other.guiScale, guiScale) == 0 &&
-			Float.compare(other.guiOpacity, guiOpacity) == 0;
+			Float.compare(other.guiOpacity, guiOpacity) == 0 &&
+			hideWhenFullDurability == other.hideWhenFullDurability &&
+			showStackCount == other.showStackCount &&
+			countMatchingInventoryItems == other.countMatchingInventoryItems &&
+			pulseLowDurabilityIcon == other.pulseLowDurabilityIcon &&
+			Float.compare(other.pulseSpeed, pulseSpeed) == 0 &&
+			showHelmet == other.showHelmet &&
+			showChestplate == other.showChestplate &&
+			showLeggings == other.showLeggings &&
+			showBoots == other.showBoots &&
+			customDurabilityColors == other.customDurabilityColors &&
+			thresholdHigh == other.thresholdHigh &&
+			thresholdMedium == other.thresholdMedium &&
+			thresholdLow == other.thresholdLow &&
+			colorHigh == other.colorHigh &&
+			colorMedium == other.colorMedium &&
+			colorLow == other.colorLow &&
+			colorCritical == other.colorCritical;
 	}
 
 	public void apply(ArmorHudConfig other) {
@@ -242,11 +321,30 @@ public class ArmorHudConfig {
 		this.hideVanillaArmorBar = other.hideVanillaArmorBar;
 		this.durabilityWarning = other.durabilityWarning;
 		this.durabilityWarningThreshold = other.durabilityWarningThreshold;
+		this.warningPosition = other.warningPosition;
 		this.guiTheme = other.guiTheme;
 		this.darkTheme = other.darkTheme;
 		this.guiScale = other.guiScale;
 		this.guiOpacity = other.guiOpacity;
+		this.hideWhenFullDurability = other.hideWhenFullDurability;
+		this.showStackCount = other.showStackCount;
+		this.countMatchingInventoryItems = other.countMatchingInventoryItems;
+		this.pulseLowDurabilityIcon = other.pulseLowDurabilityIcon;
+		this.pulseSpeed = other.pulseSpeed;
+		this.showHelmet = other.showHelmet;
+		this.showChestplate = other.showChestplate;
+		this.showLeggings = other.showLeggings;
+		this.showBoots = other.showBoots;
+		this.customDurabilityColors = other.customDurabilityColors;
+		this.thresholdHigh = other.thresholdHigh;
+		this.thresholdMedium = other.thresholdMedium;
+		this.thresholdLow = other.thresholdLow;
+		this.colorHigh = other.colorHigh;
+		this.colorMedium = other.colorMedium;
+		this.colorLow = other.colorLow;
+		this.colorCritical = other.colorCritical;
 		this.savedVerticalSpacing = other.savedVerticalSpacing;
 		this.savedVerticalTextPosition = other.savedVerticalTextPosition;
+		this.savedVerticalTextScale = other.savedVerticalTextScale;
 	}
 }

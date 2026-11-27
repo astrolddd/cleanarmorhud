@@ -10,11 +10,3 @@ public class CleanHudModMenuApi implements ModMenuApi {
 		return parent -> new ArmorHudConfigScreen();
 	}
 }
-
-
-
-
-
-
-
-

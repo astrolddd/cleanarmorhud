@@ -15,11 +15,3 @@ public class CleanHud implements ModInitializer {
 		LOGGER.info("CleanHud loaded");
 	}
 }
-
-
-
-
-
-
-
-

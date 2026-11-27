@@ -19,4 +19,3 @@ public enum DurabilityTextPosition {
 		return values()[(ordinal() + 1) % values().length];
 	}
 }
-

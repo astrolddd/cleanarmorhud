@@ -56,6 +56,3 @@ public final class ConfigManager {
 		}
 	}
 }
-
-
-

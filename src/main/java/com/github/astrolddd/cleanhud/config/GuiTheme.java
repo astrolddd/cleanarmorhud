@@ -29,6 +29,3 @@ public enum GuiTheme {
 		return DEFAULT;
 	}
 }
-
-
-

@@ -30,11 +30,12 @@
                ],
     "depends":  {
                     "fabricloader":  "\u003e=0.16.0",
-                    "minecraft":  "~26.2",
+                    "minecraft":  "\u003e=26.3 \u003c26.4",
                     "java":  "\u003e=25",
                     "fabric-key-mapping-api-v1":  "*"
                 },
     "suggests":  {
-                     "modmenu":  "*"
+                     "modmenu":  "*",
+                     "vanadium":  "*"
                  }
 }

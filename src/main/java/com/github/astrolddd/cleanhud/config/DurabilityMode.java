@@ -3,6 +3,7 @@ package com.github.astrolddd.cleanhud.config;
 public enum DurabilityMode {
 	PERCENTAGE("percentage"),
 	NUMERIC("numeric"),
+	CURRENT_MAX("current_max"),
 	NONE("none");
 
 	private final String id;
@@ -28,6 +29,3 @@ public enum DurabilityMode {
 		return PERCENTAGE;
 	}
 }
-
-
-

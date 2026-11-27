@@ -19,6 +19,3 @@ public enum MainHandPosition {
 		return values[(ordinal() + 1) % values.length];
 	}
 }
-
-
-
