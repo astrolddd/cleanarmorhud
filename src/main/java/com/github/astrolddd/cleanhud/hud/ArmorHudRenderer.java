@@ -25,7 +25,7 @@ import java.util.Set;
 public final class ArmorHudRenderer {
 	public record HudBounds(int x, int y, int width, int height, int offsetX, int offsetY) {
 	}
-	private record LocalBounds(int offsetX, int offsetY, int width, int height) {
+	record LocalBounds(int offsetX, int offsetY, int width, int height) {
 	}
 	public static final int MIN_VISIBLE_PX = 16;
 	private static final int BAR_OFFSET_Y = 15;
@@ -117,12 +117,7 @@ public final class ArmorHudRenderer {
 		if (config.isVanillaStyle()) {
 			return VanillaHotbarRenderer.measureVisualWidth(config, armorStacks, editor);
 		}
-		int width = measureWidth(config, armorStacks, editor);
-		int height = measureHeight(config, armorStacks, editor);
-		double radians = Math.toRadians(config.rotation);
-		double scaledWidth = width * config.scale;
-		double scaledHeight = height * config.scale;
-		return Math.max(1, (int) Math.ceil(Math.abs(scaledWidth * Math.cos(radians)) + Math.abs(scaledHeight * Math.sin(radians))));
+		return rotatedWidth(config, measureWidth(config, armorStacks, editor), measureHeight(config, armorStacks, editor));
 	}
 
 	public static int measureVisualHeight(ArmorHudConfig config, List<ItemStack> armorStacks) {
@@ -133,12 +128,72 @@ public final class ArmorHudRenderer {
 		if (config.isVanillaStyle()) {
 			return VanillaHotbarRenderer.measureVisualHeight(config, armorStacks, editor);
 		}
-		int width = measureWidth(config, armorStacks, editor);
-		int height = measureHeight(config, armorStacks, editor);
+		return rotatedHeight(config, measureWidth(config, armorStacks, editor), measureHeight(config, armorStacks, editor));
+	}
+
+	static int rotatedWidth(ArmorHudConfig config, int width, int height) {
+		double radians = Math.toRadians(config.rotation);
+		double scaledWidth = width * config.scale;
+		double scaledHeight = height * config.scale;
+		return Math.max(1, (int) Math.ceil(Math.abs(scaledWidth * Math.cos(radians)) + Math.abs(scaledHeight * Math.sin(radians))));
+	}
+
+	static int rotatedHeight(ArmorHudConfig config, int width, int height) {
 		double radians = Math.toRadians(config.rotation);
 		double scaledWidth = width * config.scale;
 		double scaledHeight = height * config.scale;
 		return Math.max(1, (int) Math.ceil(Math.abs(scaledWidth * Math.sin(radians)) + Math.abs(scaledHeight * Math.cos(radians))));
+	}
+
+	static LocalBounds computeRotatedBounds(double minX, double minY, double maxX, double maxY,
+											double pivotX, double pivotY, ArmorHudConfig config, boolean floorUnrotated) {
+		int relLeft;
+		int relTop;
+		int relRight;
+		int relBottom;
+		if (config.rotation == 0.0f) {
+			if (floorUnrotated) {
+				relLeft = (int) Math.floor(minX * config.scale);
+				relTop = (int) Math.floor(minY * config.scale);
+				relRight = (int) Math.ceil(maxX * config.scale);
+				relBottom = (int) Math.ceil(maxY * config.scale);
+			} else {
+				relLeft = Math.round((float) minX * config.scale);
+				relTop = Math.round((float) minY * config.scale);
+				relRight = Math.round((float) maxX * config.scale);
+				relBottom = Math.round((float) maxY * config.scale);
+			}
+		} else {
+			double rad = Math.toRadians(config.rotation);
+			double cos = Math.cos(rad);
+			double sin = Math.sin(rad);
+			double[] xs = {minX, maxX, minX, maxX};
+			double[] ys = {minY, minY, maxY, maxY};
+			double rMinX = Double.POSITIVE_INFINITY;
+			double rMinY = Double.POSITIVE_INFINITY;
+			double rMaxX = Double.NEGATIVE_INFINITY;
+			double rMaxY = Double.NEGATIVE_INFINITY;
+			for (int k = 0; k < 4; k++) {
+				double dx = xs[k] - pivotX;
+				double dy = ys[k] - pivotY;
+				double rx = pivotX + dx * cos - dy * sin;
+				double ry = pivotY + dx * sin + dy * cos;
+				rMinX = Math.min(rMinX, rx);
+				rMinY = Math.min(rMinY, ry);
+				rMaxX = Math.max(rMaxX, rx);
+				rMaxY = Math.max(rMaxY, ry);
+			}
+			relLeft = (int) Math.floor(rMinX * config.scale);
+			relTop = (int) Math.floor(rMinY * config.scale);
+			relRight = (int) Math.ceil(rMaxX * config.scale);
+			relBottom = (int) Math.ceil(rMaxY * config.scale);
+		}
+		return new LocalBounds(
+			relLeft,
+			relTop,
+			Math.max(1, relRight - relLeft),
+			Math.max(1, relBottom - relTop)
+		);
 	}
 
 	public static int clampVisualX(int visualX, int visualWidth, int screenWidth) {
@@ -190,9 +245,9 @@ public final class ArmorHudRenderer {
 			minX = Math.min(minX, itemX);
 			minY = Math.min(minY, itemY);
 			maxX = Math.max(maxX, itemX + 16);
-			maxY = Math.max(maxY, itemY + (config.showBackground ? itemBackgroundHeight(config, stack) : 16));
+			maxY = Math.max(maxY, itemY + (config.showBackground ? itemBackgroundHeight(config, stack, editor) : 16));
 
-			if (config.showDurabilityBar && stack.isDamageableItem()) {
+			if (shouldShowDurabilityBar(config, stack, editor)) {
 				int barX = barX(itemX);
 				int barY = itemY + barOffsetY(config, i);
 				minX = Math.min(minX, barX);
@@ -215,7 +270,7 @@ public final class ArmorHudRenderer {
 			}
 
 			if (isWarningStack(config, stack)) {
-				WarningRender wr = resolveWarningPos(config, stack, slotX, slotY, itemX, itemY, text, maxTextWidth, font);
+				WarningRender wr = resolveWarningPos(config, stack, slotX, slotY, itemX, itemY, text, maxTextWidth, font, editor);
 				minX = Math.min(minX, wr.x());
 				minY = Math.min(minY, wr.y());
 				maxX = Math.max(maxX, wr.x() + 9);
@@ -236,49 +291,9 @@ public final class ArmorHudRenderer {
 			);
 		}
 
-		int relLeft;
-		int relTop;
-		int relRight;
-		int relBottom;
-		if (config.rotation == 0.0f) {
-			relLeft = Math.round(minX * config.scale);
-			relTop = Math.round(minY * config.scale);
-			relRight = Math.round(maxX * config.scale);
-			relBottom = Math.round(maxY * config.scale);
-		} else {
-			double pivotX = measureWidth(config, armorStacks, editor) / 2.0;
-			double pivotY = measureHeight(config, armorStacks, editor) / 2.0;
-			double rad = Math.toRadians(config.rotation);
-			double cos = Math.cos(rad);
-			double sin = Math.sin(rad);
-			double[] xs = {minX, maxX, minX, maxX};
-			double[] ys = {minY, minY, maxY, maxY};
-			double rMinX = Double.POSITIVE_INFINITY;
-			double rMinY = Double.POSITIVE_INFINITY;
-			double rMaxX = Double.NEGATIVE_INFINITY;
-			double rMaxY = Double.NEGATIVE_INFINITY;
-			for (int k = 0; k < 4; k++) {
-				double dx = xs[k] - pivotX;
-				double dy = ys[k] - pivotY;
-				double rx = pivotX + dx * cos - dy * sin;
-				double ry = pivotY + dx * sin + dy * cos;
-				rMinX = Math.min(rMinX, rx);
-				rMinY = Math.min(rMinY, ry);
-				rMaxX = Math.max(rMaxX, rx);
-				rMaxY = Math.max(rMaxY, ry);
-			}
-			relLeft = (int) Math.floor(rMinX * config.scale);
-			relTop = (int) Math.floor(rMinY * config.scale);
-			relRight = (int) Math.ceil(rMaxX * config.scale);
-			relBottom = (int) Math.ceil(rMaxY * config.scale);
-		}
-
-		return new LocalBounds(
-			relLeft,
-			relTop,
-			Math.max(1, relRight - relLeft),
-			Math.max(1, relBottom - relTop)
-		);
+		double pivotX = measureWidth(config, armorStacks, editor) / 2.0;
+		double pivotY = measureHeight(config, armorStacks, editor) / 2.0;
+		return computeRotatedBounds(minX, minY, maxX, maxY, pivotX, pivotY, config, false);
 	}
 
 	public static HudBounds visualBounds(ArmorHudConfig config, List<ItemStack> armorStacks, int screenWidth, int screenHeight) {
@@ -289,9 +304,12 @@ public final class ArmorHudRenderer {
 		if (config.isVanillaStyle()) {
 			return VanillaHotbarRenderer.visualBounds(config, armorStacks, screenWidth, screenHeight, editor);
 		}
-		LocalBounds local = measureLocalBounds(config, armorStacks, editor);
-		int originX = clampVisualX(config.resolveX(screenWidth) + local.offsetX(), local.width(), screenWidth) - local.offsetX();
-		int originY = clampVisualY(config.resolveY(screenHeight) + local.offsetY(), local.height(), screenHeight) - local.offsetY();
+		return buildHudBounds(config, measureLocalBounds(config, armorStacks, editor), screenWidth, screenHeight);
+	}
+
+	static HudBounds buildHudBounds(ArmorHudConfig config, LocalBounds local, int screenWidth, int screenHeight) {
+		int originX = clampOriginX(config, local, screenWidth);
+		int originY = clampOriginY(config, local, screenHeight);
 		return new HudBounds(
 			originX + local.offsetX(),
 			originY + local.offsetY(),
@@ -300,6 +318,16 @@ public final class ArmorHudRenderer {
 			local.offsetX(),
 			local.offsetY()
 		);
+	}
+
+	static int clampOriginX(ArmorHudConfig config, LocalBounds local, int screenWidth) {
+		int rawX = config.resolveX(screenWidth);
+		return clampVisualX(rawX + local.offsetX(), local.width(), screenWidth) - local.offsetX();
+	}
+
+	static int clampOriginY(ArmorHudConfig config, LocalBounds local, int screenHeight) {
+		int rawY = config.resolveY(screenHeight);
+		return clampVisualY(rawY + local.offsetY(), local.height(), screenHeight) - local.offsetY();
 	}
 
 	public static int visualX(ArmorHudConfig config, List<ItemStack> armorStacks, int screenWidth) {
@@ -419,40 +447,32 @@ public final class ArmorHudRenderer {
 	}
 
 	public static void render(GuiGraphicsExtractor graphics, ArmorHudConfig config, List<ItemStack> armorStacks, int screenWidth, int screenHeight) {
-		if (!config.enabled || armorStacks == null || armorStacks.isEmpty()) {
-			return;
-		}
-		checkAndPlayWarningSounds(config, armorStacks);
-
-		if (config.isVanillaStyle()) {
-			VanillaHotbarRenderer.render(graphics, config, armorStacks, screenWidth, screenHeight, false);
-			return;
-		}
-		if (countVisible(config, armorStacks, false) == 0) {
-			return;
-		}
-
-		int hudWidth = measureWidth(config, armorStacks, false);
-		int hudHeight = measureHeight(config, armorStacks, false);
-		int x = renderX(config, armorStacks, screenWidth, false);
-		int y = renderY(config, armorStacks, screenHeight, false);
-		renderTransformed(graphics, config, armorStacks, x, y, hudWidth, hudHeight, false);
+		renderWithMode(graphics, config, armorStacks, screenWidth, screenHeight, false);
 	}
 
 	public static void renderEditor(GuiGraphicsExtractor graphics, ArmorHudConfig config, List<ItemStack> armorStacks, int screenWidth, int screenHeight) {
-		if (config.isVanillaStyle()) {
-			VanillaHotbarRenderer.render(graphics, config, armorStacks, screenWidth, screenHeight, true);
-			return;
-		}
-		if (armorStacks == null || armorStacks.isEmpty() || countVisible(config, armorStacks, true) == 0) {
-			return;
-		}
+		renderWithMode(graphics, config, armorStacks, screenWidth, screenHeight, true);
+	}
 
-		int hudWidth = measureWidth(config, armorStacks, true);
-		int hudHeight = measureHeight(config, armorStacks, true);
-		int x = renderX(config, armorStacks, screenWidth, true);
-		int y = renderY(config, armorStacks, screenHeight, true);
-		renderTransformed(graphics, config, armorStacks, x, y, hudWidth, hudHeight, true);
+	private static void renderWithMode(GuiGraphicsExtractor graphics, ArmorHudConfig config, List<ItemStack> armorStacks, int screenWidth, int screenHeight, boolean editor) {
+		if (config == null || (!editor && !config.enabled) || armorStacks == null || armorStacks.isEmpty()) {
+			return;
+		}
+		if (!editor) {
+			checkAndPlayWarningSounds(config, armorStacks);
+		}
+		if (config.isVanillaStyle()) {
+			VanillaHotbarRenderer.render(graphics, config, armorStacks, screenWidth, screenHeight, editor);
+			return;
+		}
+		if (countVisible(config, armorStacks, editor) == 0) {
+			return;
+		}
+		int hudWidth = measureWidth(config, armorStacks, editor);
+		int hudHeight = measureHeight(config, armorStacks, editor);
+		int x = renderX(config, armorStacks, screenWidth, editor);
+		int y = renderY(config, armorStacks, screenHeight, editor);
+		renderTransformed(graphics, config, armorStacks, x, y, hudWidth, hudHeight, editor);
 	}
 
 	private static void checkAndPlayWarningSounds(ArmorHudConfig config, List<ItemStack> armorStacks) {
@@ -502,17 +522,11 @@ public final class ArmorHudRenderer {
 	}
 
 	private static int renderX(ArmorHudConfig config, List<ItemStack> armorStacks, int screenWidth, boolean editor) {
-		LocalBounds local = measureLocalBounds(config, armorStacks, editor);
-		int rawX = config.resolveX(screenWidth);
-		int clampedVisX = clampVisualX(rawX + local.offsetX(), local.width(), screenWidth);
-		return clampedVisX - local.offsetX();
+		return clampOriginX(config, measureLocalBounds(config, armorStacks, editor), screenWidth);
 	}
 
 	private static int renderY(ArmorHudConfig config, List<ItemStack> armorStacks, int screenHeight, boolean editor) {
-		LocalBounds local = measureLocalBounds(config, armorStacks, editor);
-		int rawY = config.resolveY(screenHeight);
-		int clampedVisY = clampVisualY(rawY + local.offsetY(), local.height(), screenHeight);
-		return clampedVisY - local.offsetY();
+		return clampOriginY(config, measureLocalBounds(config, armorStacks, editor), screenHeight);
 	}
 
 	public static int storedYFromVisualY(ArmorHudConfig config, List<ItemStack> armorStacks, int visualY) {
@@ -544,7 +558,7 @@ public final class ArmorHudRenderer {
 			}
 			int slotX = config.alignment == HudAlignment.HORIZONTAL ? horizontalSlotX(config, armorStacks, i, strideX, editor) : 0;
 			int slotY = config.alignment == HudAlignment.VERTICAL ? verticalSlotY(config, armorStacks, i, armorIndex, strideY, editor) : 0;
-			renderSlot(graphics, config, i, stack, slotX, slotY, slotW, maxTextWidth, snappedBars, snappedWarnings);
+			renderSlot(graphics, config, i, stack, slotX, slotY, slotW, maxTextWidth, editor, snappedBars, snappedWarnings);
 			if (config.alignment == HudAlignment.VERTICAL && i >= 2) {
 				armorIndex++;
 			}
@@ -556,7 +570,7 @@ public final class ArmorHudRenderer {
 			for (WarningRender warning : snappedWarnings) {
 				int screenX = Math.round(x + warning.x() * config.scale);
 				int screenY = Math.round(y + warning.y() * config.scale);
-				drawWarningMarker(graphics, screenX, screenY, config);
+				drawWarningMarker(graphics, screenX, screenY, config, true);
 			}
 			for (BarRender bar : snappedBars) {
 				int screenX = Math.round(x + bar.x() * config.scale);
@@ -567,7 +581,7 @@ public final class ArmorHudRenderer {
 		}
 	}
 
-	private static void renderSlot(GuiGraphicsExtractor graphics, ArmorHudConfig config, int index, ItemStack stack, int x, int y, int slotW, int maxTextWidth, List<BarRender> snappedBars, List<WarningRender> snappedWarnings) {
+	private static void renderSlot(GuiGraphicsExtractor graphics, ArmorHudConfig config, int index, ItemStack stack, int x, int y, int slotW, int maxTextWidth, boolean editor, List<BarRender> snappedBars, List<WarningRender> snappedWarnings) {
 		if (stack.isEmpty()) {
 			return;
 		}
@@ -579,13 +593,13 @@ public final class ArmorHudRenderer {
 		int itemX = computeItemX(config, x, padding, slotW, maxTextWidth);
 		int itemY = y + padding;
 		if (config.showBackground) {
-			int backgroundHeight = itemBackgroundHeight(config, stack);
+			int backgroundHeight = itemBackgroundHeight(config, stack, editor);
 			drawBackground(graphics, config, itemX, itemY, 16, backgroundHeight);
 		}
 		boolean warning = isWarningStack(config, stack);
 		drawItemWithOptionalPulse(graphics, config, stack, itemX, itemY, warning);
 
-		if (config.showDurabilityBar && !stack.isEmpty() && stack.isDamageableItem()) {
+		if (shouldShowDurabilityBar(config, stack, editor)) {
 			if (config.rotation == 0.0f) {
 				snappedBars.add(new BarRender(barX(itemX), itemY + barOffsetY(config, index), getDurabilityFraction(stack)));
 			} else {
@@ -594,11 +608,11 @@ public final class ArmorHudRenderer {
 		}
 
 		if (warning) {
-			WarningRender wr = resolveWarningPos(config, stack, x, y, itemX, itemY, text, maxTextWidth, font);
+			WarningRender wr = resolveWarningPos(config, stack, x, y, itemX, itemY, text, maxTextWidth, font, editor);
 			if (config.rotation == 0.0f) {
 				snappedWarnings.add(wr);
 			} else {
-				drawWarningMarker(graphics, wr.x(), wr.y(), config);
+				drawWarningMarker(graphics, wr.x(), wr.y(), config, true);
 			}
 		}
 
@@ -614,7 +628,7 @@ public final class ArmorHudRenderer {
 		}
 	}
 
-	private static WarningRender resolveWarningPos(ArmorHudConfig config, ItemStack stack, int slotX, int slotY, int itemX, int itemY, String text, int maxTextWidth, Font font) {
+	private static WarningRender resolveWarningPos(ArmorHudConfig config, ItemStack stack, int slotX, int slotY, int itemX, int itemY, String text, int maxTextWidth, Font font, boolean editor) {
 		boolean hasText = text != null && !text.isEmpty();
 		int textWidth = hasText ? scaledTextWidth(font, text, textRenderScale(config)) : 0;
 
@@ -655,7 +669,7 @@ public final class ArmorHudRenderer {
 				if (hasText && config.durabilityTextPosition == DurabilityTextPosition.BELOW) {
 					warningY = itemY + 16 + config.padding + 4 + textHeight(config) + 2;
 				} else {
-					warningY = itemY + (config.showDurabilityBar && stack.isDamageableItem() ? BAR_OFFSET_Y + 2 : 16) + 2;
+					warningY = itemY + (shouldShowDurabilityBar(config, stack, editor) ? BAR_OFFSET_Y + 2 : 16) + 2;
 				}
 			}
 			default -> {
@@ -679,10 +693,10 @@ public final class ArmorHudRenderer {
 		return percent <= config.durabilityWarningThreshold;
 	}
 
-	private static void drawWarningMarker(GuiGraphicsExtractor graphics, int x, int y, ArmorHudConfig config) {
+	static void drawWarningMarker(GuiGraphicsExtractor graphics, int x, int y, ArmorHudConfig config, boolean applyPulseOffset) {
 		boolean pulsing = config != null && config.pulseLowDurabilityIcon;
 		float pulse = pulsing ? computeWarningPulse(config) : 0.0f;
-		int dy = pulsing ? Math.round((pulse - 0.5f) * 2.0f) : 0;
+		int dy = (applyPulseOffset && pulsing) ? Math.round((pulse - 0.5f) * 2.0f) : 0;
 		int py = y + dy;
 		int bgColor = pulsing ? (pulse > 0.5f ? 0xFFFF4040 : 0xFFB01020) : 0xFFE51F2F;
 		if (pulsing && pulse > 0.6f) {
@@ -707,8 +721,8 @@ public final class ArmorHudRenderer {
 		pose.popMatrix();
 	}
 
-	private static int itemBackgroundHeight(ArmorHudConfig config, ItemStack stack) {
-		if (config.showDurabilityBar && !stack.isEmpty() && stack.isDamageableItem()) {
+	private static int itemBackgroundHeight(ArmorHudConfig config, ItemStack stack, boolean editor) {
+		if (shouldShowDurabilityBar(config, stack, editor)) {
 			return BAR_OFFSET_Y + 2;
 		}
 		return 16;
@@ -778,50 +792,26 @@ public final class ArmorHudRenderer {
 		return rows;
 	}
 
-	private static int verticalSlotY(ArmorHudConfig config, List<ItemStack> armorStacks, int index, int armorIndex, int strideY, boolean editor) {
-		if (index >= 2) {
-			return armorIndex * strideY;
-		}
-
-		boolean offhandVisible = shouldRenderStack(config, armorStacks, 0, armorStacks.get(0), editor);
-
+	private static int handSlotOffset(ArmorHudConfig config, List<ItemStack> armorStacks, int index, int stride, boolean editor) {
 		if (index == 0) {
-			return -1 * strideY;
+			return -1 * stride;
 		}
-
 		if (index == 1) {
 			if (config.mainHandPosition == MainHandPosition.BELOW) {
-				int armorRows = visibleArmorRows(config, armorStacks, editor);
-				return armorRows * strideY;
-			} else {
-				return (offhandVisible ? -2 : -1) * strideY;
+				return visibleArmorRows(config, armorStacks, editor) * stride;
 			}
+			boolean offhandVisible = shouldRenderStack(config, armorStacks, 0, armorStacks.get(0), editor);
+			return (offhandVisible ? -2 : -1) * stride;
 		}
-
 		return 0;
 	}
 
+	private static int verticalSlotY(ArmorHudConfig config, List<ItemStack> armorStacks, int index, int armorIndex, int strideY, boolean editor) {
+		return index >= 2 ? armorIndex * strideY : handSlotOffset(config, armorStacks, index, strideY, editor);
+	}
+
 	private static int horizontalSlotX(ArmorHudConfig config, List<ItemStack> armorStacks, int index, int strideX, boolean editor) {
-		if (index >= 2) {
-			return armorBeforeCount(config, armorStacks, index, editor) * strideX;
-		}
-
-		boolean offhandVisible = shouldRenderStack(config, armorStacks, 0, armorStacks.get(0), editor);
-
-		if (index == 0) {
-			return -1 * strideX;
-		}
-
-		if (index == 1) {
-			if (config.mainHandPosition == MainHandPosition.BELOW) {
-				int armorCount = visibleArmorRows(config, armorStacks, editor);
-				return armorCount * strideX;
-			} else {
-				return (offhandVisible ? -2 : -1) * strideX;
-			}
-		}
-
-		return 0;
+		return index >= 2 ? armorBeforeCount(config, armorStacks, index, editor) * strideX : handSlotOffset(config, armorStacks, index, strideX, editor);
 	}
 
 	private static int armorBeforeCount(ArmorHudConfig config, List<ItemStack> armorStacks, int index, boolean editor) {
@@ -863,6 +853,13 @@ public final class ArmorHudRenderer {
 			&& !config.showBoots
 			&& !config.showOffhandItem
 			&& !config.showMainHandItem;
+	}
+
+	public static boolean shouldShowDurabilityBar(ArmorHudConfig config, ItemStack stack, boolean editor) {
+		if (config == null || !config.showDurabilityBar || stack == null || stack.isEmpty() || !stack.isDamageableItem()) {
+			return false;
+		}
+		return editor || !config.hideDurabilityBarAtFull || stack.getDamageValue() > 0;
 	}
 
 	static boolean isFullDurabilityHidden(ArmorHudConfig config, ItemStack stack, boolean editor) {

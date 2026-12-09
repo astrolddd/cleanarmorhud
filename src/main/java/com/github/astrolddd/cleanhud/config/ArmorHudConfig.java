@@ -36,6 +36,7 @@ public class ArmorHudConfig {
 	public int padding = 0;
 	public HudAlignment alignment = HudAlignment.VERTICAL;
 	public boolean hideVanillaArmorBar = false;
+	public boolean hideInSpectator = false;
 	public boolean durabilityWarning = false;
 	public int durabilityWarningThreshold = 20;
 	public WarningPosition warningPosition = WarningPosition.AUTO;
@@ -45,6 +46,7 @@ public class ArmorHudConfig {
 	public float guiOpacity = 0.80f;
 
 	public boolean hideWhenFullDurability = false;
+	public boolean hideDurabilityBarAtFull = false;
 	public boolean showStackCount = true;
 	public boolean countMatchingInventoryItems = false;
 	public boolean pulseLowDurabilityIcon = false;
@@ -114,6 +116,7 @@ public class ArmorHudConfig {
 		copy.padding = padding;
 		copy.alignment = alignment;
 		copy.hideVanillaArmorBar = hideVanillaArmorBar;
+		copy.hideInSpectator = hideInSpectator;
 		copy.durabilityWarning = durabilityWarning;
 		copy.durabilityWarningThreshold = durabilityWarningThreshold;
 		copy.warningPosition = warningPosition;
@@ -122,6 +125,7 @@ public class ArmorHudConfig {
 		copy.guiScale = guiScale;
 		copy.guiOpacity = guiOpacity;
 		copy.hideWhenFullDurability = hideWhenFullDurability;
+		copy.hideDurabilityBarAtFull = hideDurabilityBarAtFull;
 		copy.showStackCount = showStackCount;
 		copy.countMatchingInventoryItems = countMatchingInventoryItems;
 		copy.pulseLowDurabilityIcon = pulseLowDurabilityIcon;
@@ -266,6 +270,7 @@ public class ArmorHudConfig {
 			padding == other.padding &&
 			alignment == other.alignment &&
 			hideVanillaArmorBar == other.hideVanillaArmorBar &&
+			hideInSpectator == other.hideInSpectator &&
 			durabilityWarning == other.durabilityWarning &&
 			durabilityWarningThreshold == other.durabilityWarningThreshold &&
 			warningPosition == other.warningPosition &&
@@ -274,6 +279,7 @@ public class ArmorHudConfig {
 			Float.compare(other.guiScale, guiScale) == 0 &&
 			Float.compare(other.guiOpacity, guiOpacity) == 0 &&
 			hideWhenFullDurability == other.hideWhenFullDurability &&
+			hideDurabilityBarAtFull == other.hideDurabilityBarAtFull &&
 			showStackCount == other.showStackCount &&
 			countMatchingInventoryItems == other.countMatchingInventoryItems &&
 			pulseLowDurabilityIcon == other.pulseLowDurabilityIcon &&
@@ -319,6 +325,7 @@ public class ArmorHudConfig {
 		this.padding = other.padding;
 		this.alignment = other.alignment;
 		this.hideVanillaArmorBar = other.hideVanillaArmorBar;
+		this.hideInSpectator = other.hideInSpectator;
 		this.durabilityWarning = other.durabilityWarning;
 		this.durabilityWarningThreshold = other.durabilityWarningThreshold;
 		this.warningPosition = other.warningPosition;
@@ -327,6 +334,7 @@ public class ArmorHudConfig {
 		this.guiScale = other.guiScale;
 		this.guiOpacity = other.guiOpacity;
 		this.hideWhenFullDurability = other.hideWhenFullDurability;
+		this.hideDurabilityBarAtFull = other.hideDurabilityBarAtFull;
 		this.showStackCount = other.showStackCount;
 		this.countMatchingInventoryItems = other.countMatchingInventoryItems;
 		this.pulseLowDurabilityIcon = other.pulseLowDurabilityIcon;

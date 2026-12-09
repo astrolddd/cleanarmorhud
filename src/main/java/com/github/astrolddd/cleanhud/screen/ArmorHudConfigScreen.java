@@ -218,6 +218,11 @@ public class ArmorHudConfigScreen extends BaseConfigScreen {
             onSettingChanged();
         });
 
+        barSec.addToggle("Hide Bar at Full Durability", workingCopy.hideDurabilityBarAtFull, v -> {
+            workingCopy.hideDurabilityBarAtFull = v;
+            onSettingChanged();
+        });
+
         barSec.addToggle("Colored Text (Match Bar)", workingCopy.matchTextColorToBar, v -> {
             workingCopy.matchTextColorToBar = v;
             onSettingChanged();
@@ -232,18 +237,7 @@ public class ArmorHudConfigScreen extends BaseConfigScreen {
         final SmoothSlider[] thresholdSliders = new SmoothSlider[3];
         addThresholdSlider(customColorSec, "High Threshold", 3, 99, 60,
             () -> workingCopy.thresholdHigh,
-            val -> {
-                workingCopy.thresholdHigh = Math.clamp(val, 3, 99);
-                if (workingCopy.thresholdMedium >= workingCopy.thresholdHigh) {
-                    workingCopy.thresholdMedium = workingCopy.thresholdHigh - 1;
-                    if (thresholdSliders[1] != null) thresholdSliders[1].setValue(workingCopy.thresholdMedium);
-                }
-                if (workingCopy.thresholdLow >= workingCopy.thresholdMedium) {
-                    workingCopy.thresholdLow = workingCopy.thresholdMedium - 1;
-                    if (thresholdSliders[2] != null) thresholdSliders[2].setValue(workingCopy.thresholdLow);
-                }
-                onSettingChanged();
-            },
+            val -> updateThreshold(thresholdSliders, 0, val),
             s -> thresholdSliders[0] = s);
 
         addColorRow(customColorSec, "High Color", "High Durability Color",
@@ -251,18 +245,7 @@ public class ArmorHudConfigScreen extends BaseConfigScreen {
 
         addThresholdSlider(customColorSec, "Medium Threshold", 2, 98, 40,
             () -> workingCopy.thresholdMedium,
-            val -> {
-                workingCopy.thresholdMedium = Math.clamp(val, 2, 98);
-                if (workingCopy.thresholdHigh <= workingCopy.thresholdMedium) {
-                    workingCopy.thresholdHigh = workingCopy.thresholdMedium + 1;
-                    if (thresholdSliders[0] != null) thresholdSliders[0].setValue(workingCopy.thresholdHigh);
-                }
-                if (workingCopy.thresholdLow >= workingCopy.thresholdMedium) {
-                    workingCopy.thresholdLow = workingCopy.thresholdMedium - 1;
-                    if (thresholdSliders[2] != null) thresholdSliders[2].setValue(workingCopy.thresholdLow);
-                }
-                onSettingChanged();
-            },
+            val -> updateThreshold(thresholdSliders, 1, val),
             s -> thresholdSliders[1] = s);
 
         addColorRow(customColorSec, "Medium Color", "Medium Durability Color",
@@ -270,18 +253,7 @@ public class ArmorHudConfigScreen extends BaseConfigScreen {
 
         addThresholdSlider(customColorSec, "Low Threshold", 1, 97, 20,
             () -> workingCopy.thresholdLow,
-            val -> {
-                workingCopy.thresholdLow = Math.clamp(val, 1, 97);
-                if (workingCopy.thresholdMedium <= workingCopy.thresholdLow) {
-                    workingCopy.thresholdMedium = workingCopy.thresholdLow + 1;
-                    if (thresholdSliders[1] != null) thresholdSliders[1].setValue(workingCopy.thresholdMedium);
-                }
-                if (workingCopy.thresholdHigh <= workingCopy.thresholdMedium) {
-                    workingCopy.thresholdHigh = workingCopy.thresholdMedium + 1;
-                    if (thresholdSliders[0] != null) thresholdSliders[0].setValue(workingCopy.thresholdHigh);
-                }
-                onSettingChanged();
-            },
+            val -> updateThreshold(thresholdSliders, 2, val),
             s -> thresholdSliders[2] = s);
 
         addColorRow(customColorSec, "Low Color", "Low Durability Color",
@@ -353,35 +325,11 @@ public class ArmorHudConfigScreen extends BaseConfigScreen {
             onSettingChanged();
         });
 
-        alertsSec.getEntries().add(new ConfigEntry() {
-            @Override
-            public String label() {
-                return "Sound Plays";
-            }
-
-            @Override
-            public int getHeight() {
-                return 23;
-            }
-
-            @Override
-            public List<Widget> createWidgets(int x, int y, int width) {
-                int ctrlW = 52;
-                int labelW = width - ctrlW - 8;
-                Widget labelWidget = new Widget(x, y, labelW, 23) {
-                    @Override
-                    public void extractWidgetRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
-                        Font f = Minecraft.getInstance().font;
-                        g.text(f, UiTheme.text("Sound Plays"), this.x, this.y + 5, UiTheme.TEXT_PRIMARY, false);
-                    }
-                };
-                NumberStepperWidget stepper = new NumberStepperWidget(x + width - ctrlW, y + 2, ctrlW, 17, 1, 99, workingCopy.breakSoundCount, v -> {
-                    workingCopy.breakSoundCount = v;
-                    onSettingChanged();
-                });
-                return List.of(labelWidget, stepper);
-            }
-        });
+        addLabeledControlRow(alertsSec, "Sound Plays", 52, (ctrlX, rowY, ctrlW) ->
+            new NumberStepperWidget(ctrlX, rowY + 2, ctrlW, 17, 1, 99, workingCopy.breakSoundCount, v -> {
+                workingCopy.breakSoundCount = v;
+                onSettingChanged();
+            }));
 
         alertsSec.addSlider("Sound Interval", 0.1, 10.0, workingCopy.breakSoundInterval, 1.0,
             val -> String.format(Locale.ROOT, "%.1fs", val),
@@ -390,35 +338,11 @@ public class ArmorHudConfigScreen extends BaseConfigScreen {
                 onSettingChanged();
             });
 
-        alertsSec.getEntries().add(new ConfigEntry() {
-            @Override
-            public String label() {
-                return "Test Sound";
-            }
-
-            @Override
-            public int getHeight() {
-                return 23;
-            }
-
-            @Override
-            public List<Widget> createWidgets(int x, int y, int width) {
-                int btnW = 64;
-                int labelW = width - btnW - 8;
-                Widget labelWidget = new Widget(x, y, labelW, 23) {
-                    @Override
-                    public void extractWidgetRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
-                        Font f = Minecraft.getInstance().font;
-                        g.text(f, UiTheme.text("Test Sound"), this.x, this.y + 5, UiTheme.TEXT_PRIMARY, false);
-                    }
-                };
-                com.astrolddd.vanadium.widget.RoundedButton testBtn = new com.astrolddd.vanadium.widget.RoundedButton(
-                    x + width - btnW, y + 2, btnW, 17, Component.literal("Play"),
-                    b -> CleanHudClient.triggerWarningSoundBurst(workingCopy.breakSoundCount, workingCopy.breakSoundInterval)
-                );
-                return List.of(labelWidget, testBtn);
-            }
-        });
+        addLabeledControlRow(alertsSec, "Test Sound", 64, (ctrlX, rowY, ctrlW) ->
+            new com.astrolddd.vanadium.widget.RoundedButton(
+                ctrlX, rowY + 2, ctrlW, 17, Component.literal("Play"),
+                b -> CleanHudClient.triggerWarningSoundBurst(workingCopy.breakSoundCount, workingCopy.breakSoundInterval)
+            ));
 
         alertsSec.addSlider("Warning At", 1, 100, workingCopy.durabilityWarningThreshold, 20,
             val -> String.format(Locale.ROOT, "%.0f%%", val),
@@ -430,6 +354,14 @@ public class ArmorHudConfigScreen extends BaseConfigScreen {
         ConfigSection vanillaSec = warningsTab.addSection("Vanilla Integration", "Vanilla armor bar replacement settings");
         vanillaSec.addToggle("Hide Vanilla Armor Bar", workingCopy.hideVanillaArmorBar, v -> {
             workingCopy.hideVanillaArmorBar = v;
+            onSettingChanged();
+        });
+
+        ConfigTab extrasTab = addTab("Extras");
+
+        ConfigSection extrasSec = extrasTab.addSection("Extras", "Additional HUD visibility behavior");
+        extrasSec.addToggle("Hide in Spectator Mode", workingCopy.hideInSpectator, v -> {
+            workingCopy.hideInSpectator = v;
             onSettingChanged();
         });
 
@@ -458,8 +390,27 @@ public class ArmorHudConfigScreen extends BaseConfigScreen {
             });
     }
 
-    private void addThresholdSlider(ConfigSection sec, String label, int min, int max, int defVal,
-                                    IntSupplier getter, IntConsumer setter, java.util.function.Consumer<SmoothSlider> refConsumer) {
+    @FunctionalInterface
+    private interface ControlFactory {
+        Widget create(int x, int y, int width);
+    }
+
+    @FunctionalInterface
+    private interface RowWidgetFactory {
+        List<Widget> create(int x, int y, int width);
+    }
+
+    private Widget createLabelWidget(int x, int y, int width, String label) {
+        return new Widget(x, y, width, 23) {
+            @Override
+            public void extractWidgetRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
+                Font f = Minecraft.getInstance().font;
+                g.text(f, UiTheme.text(label), this.x, this.y + 5, UiTheme.TEXT_PRIMARY, false);
+            }
+        };
+    }
+
+    private void addEntryRow(ConfigSection sec, String label, RowWidgetFactory factory) {
         sec.getEntries().add(new ConfigEntry() {
             @Override
             public String label() {
@@ -473,63 +424,80 @@ public class ArmorHudConfigScreen extends BaseConfigScreen {
 
             @Override
             public List<Widget> createWidgets(int x, int y, int width) {
-                Minecraft mc = Minecraft.getInstance();
-                Font font = mc != null ? mc.font : null;
-                int textW = font != null ? font.width(UiTheme.text(label)) : 70;
-                int valTextBudget = 40;
-                int trackW = Math.clamp((long) width - textW - 14 - valTextBudget, 48, 96);
-                int sliderX = x + width - trackW - valTextBudget;
-                int labelW = sliderX - x - 6;
-                Widget labelWidget = new Widget(x, y, labelW, 23) {
-                    @Override
-                    public void extractWidgetRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
-                        Font f = Minecraft.getInstance().font;
-                        g.text(f, UiTheme.text(label), this.x, this.y + 5, UiTheme.TEXT_PRIMARY, false);
-                    }
-                };
-                SmoothSlider slider = new SmoothSlider(
-                    sliderX, y + 3, trackW, 15, min, max, getter.getAsInt(), defVal,
-                    val -> String.format(Locale.ROOT, "%.0f%%", val),
-                    v -> setter.accept((int) Math.round(v))
-                );
-                slider.setIntegerMode(true);
-                slider.setAccessibleLabel(label);
-                refConsumer.accept(slider);
-                return List.of(labelWidget, slider);
+                return factory.create(x, y, width);
             }
         });
     }
 
+    private void addLabeledControlRow(ConfigSection sec, String label, int controlWidth, ControlFactory controlFactory) {
+        addEntryRow(sec, label, (x, y, width) -> {
+            int labelW = width - controlWidth - 8;
+            Widget labelWidget = createLabelWidget(x, y, labelW, label);
+            Widget control = controlFactory.create(x + width - controlWidth, y, controlWidth);
+            return List.of(labelWidget, control);
+        });
+    }
+
+    private void updateThreshold(SmoothSlider[] sliders, int changedIndex, int val) {
+        int prevHigh = workingCopy.thresholdHigh;
+        int prevMed = workingCopy.thresholdMedium;
+        int prevLow = workingCopy.thresholdLow;
+        int high = prevHigh;
+        int med = prevMed;
+        int low = prevLow;
+        if (changedIndex == 0) {
+            high = Math.clamp(val, 3, 99);
+            if (med >= high) med = high - 1;
+            if (low >= med) low = med - 1;
+        } else if (changedIndex == 1) {
+            med = Math.clamp(val, 2, 98);
+            if (high <= med) high = med + 1;
+            if (low >= med) low = med - 1;
+        } else {
+            low = Math.clamp(val, 1, 97);
+            if (med <= low) med = low + 1;
+            if (high <= med) high = med + 1;
+        }
+        workingCopy.thresholdHigh = high;
+        workingCopy.thresholdMedium = med;
+        workingCopy.thresholdLow = low;
+        if (high != prevHigh && changedIndex != 0 && sliders[0] != null) sliders[0].setValue(high);
+        if (med != prevMed && changedIndex != 1 && sliders[1] != null) sliders[1].setValue(med);
+        if (low != prevLow && changedIndex != 2 && sliders[2] != null) sliders[2].setValue(low);
+        onSettingChanged();
+    }
+
+    private void addThresholdSlider(ConfigSection sec, String label, int min, int max, int defVal,
+                                    IntSupplier getter, IntConsumer setter, java.util.function.Consumer<SmoothSlider> refConsumer) {
+        addEntryRow(sec, label, (x, y, width) -> {
+            Minecraft mc = Minecraft.getInstance();
+            Font font = mc != null ? mc.font : null;
+            int textW = font != null ? font.width(UiTheme.text(label)) : 70;
+            int valTextBudget = 40;
+            int trackW = Math.clamp((long) width - textW - 14 - valTextBudget, 48, 96);
+            int sliderX = x + width - trackW - valTextBudget;
+            int labelW = sliderX - x - 6;
+            Widget labelWidget = createLabelWidget(x, y, labelW, label);
+            SmoothSlider slider = new SmoothSlider(
+                sliderX, y + 3, trackW, 15, min, max, getter.getAsInt(), defVal,
+                val -> String.format(Locale.ROOT, "%.0f%%", val),
+                v -> setter.accept((int) Math.round(v))
+            );
+            slider.setIntegerMode(true);
+            slider.setAccessibleLabel(label);
+            refConsumer.accept(slider);
+            return List.of(labelWidget, slider);
+        });
+    }
+
     private void addColorRow(ConfigSection sec, String label, String pickerTitle, IntSupplier getter, IntConsumer setter) {
-        sec.getEntries().add(new ConfigEntry() {
-            @Override
-            public String label() {
-                return label;
-            }
-
-            @Override
-            public int getHeight() {
-                return 23;
-            }
-
-            @Override
-            public List<Widget> createWidgets(int x, int y, int width) {
-                int btnW = 68;
-                int labelW = width - btnW - 8;
-                Widget labelWidget = new Widget(x, y, labelW, 23) {
-                    @Override
-                    public void extractWidgetRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
-                        Font f = Minecraft.getInstance().font;
-                        g.text(f, UiTheme.text(label), this.x, this.y + 5, UiTheme.TEXT_PRIMARY, false);
-                    }
-                };
-                ColorButton btn = new ColorButton(
-                    x + width - btnW, y + 3, btnW, 17, getter.getAsInt(),
-                    b -> openColorPicker(pickerTitle, getter.getAsInt(), b, setter)
-                );
-                btn.setAccessibleLabel(label);
-                return List.of(labelWidget, btn);
-            }
+        addLabeledControlRow(sec, label, 68, (ctrlX, rowY, ctrlW) -> {
+            ColorButton btn = new ColorButton(
+                ctrlX, rowY + 3, ctrlW, 17, getter.getAsInt(),
+                b -> openColorPicker(pickerTitle, getter.getAsInt(), b, setter)
+            );
+            btn.setAccessibleLabel(label);
+            return btn;
         });
     }
 

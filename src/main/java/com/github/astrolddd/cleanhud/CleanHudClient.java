@@ -1,6 +1,7 @@
 package com.github.astrolddd.cleanhud;
 
 import com.astrolddd.vanadium.hub.ModHub;
+import com.github.astrolddd.cleanhud.config.ArmorHudConfig;
 import com.github.astrolddd.cleanhud.config.ConfigManager;
 import com.github.astrolddd.cleanhud.hud.ArmorHudRenderer;
 import com.github.astrolddd.cleanhud.screen.ArmorHudConfigScreen;
@@ -79,18 +80,14 @@ public class CleanHudClient implements ClientModInitializer {
 
 	public static void renderArmorHud(GuiGraphicsExtractor graphics, DeltaTracker tickCounter) {
 		Minecraft client = Minecraft.getInstance();
-		if (client.player == null || client.gui.hud.isHidden()
+		ArmorHudConfig config = ConfigManager.get();
+		if (client.player == null || (config.hideInSpectator && client.player.isSpectator()) || client.gui.hud.isHidden()
 			|| client.gui.screen() instanceof com.github.astrolddd.cleanhud.screen.HudRepositionScreen
 			|| client.gui.screen() instanceof com.astrolddd.vanadium.hud.HudLayoutScreen) {
 			return;
 		}
 
 		List<ItemStack> armor = ArmorHudRenderer.collectArmorStacks(client.player);
-		ArmorHudRenderer.render(graphics, ConfigManager.get(), armor, graphics.guiWidth(), graphics.guiHeight());
-	}
-}
-
-		List<ItemStack> armor = ArmorHudRenderer.collectArmorStacks(client.player);
-		ArmorHudRenderer.render(graphics, ConfigManager.get(), armor, graphics.guiWidth(), graphics.guiHeight());
+		ArmorHudRenderer.render(graphics, config, armor, graphics.guiWidth(), graphics.guiHeight());
 	}
 }

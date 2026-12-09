@@ -33,7 +33,6 @@ final class VanillaHotbarRenderer {
 	private static final Identifier SILHOUETTE_MAINHAND = Identifier.fromNamespaceAndPath("minecraft", "container/slot/sword");
 
 	private record VanillaSlot(int slotIndex, EquipmentSlot slotType, ItemStack stack, Identifier emptySilhouette, int offsetIndex) { }
-	private record LocalBounds(int offsetX, int offsetY, int width, int height) { }
 	private record WarningPos(int x, int y, boolean verticalBob) { }
 
 	private VanillaHotbarRenderer() { }
@@ -146,7 +145,7 @@ final class VanillaHotbarRenderer {
 	}
 
 	static int measureVisualWidth(ArmorHudConfig config, List<ItemStack> stacks, boolean editor) {
-		return rotatedWidth(config, measureWidth(config, stacks, editor), measureHeight(config, stacks, editor));
+		return ArmorHudRenderer.rotatedWidth(config, measureWidth(config, stacks, editor), measureHeight(config, stacks, editor));
 	}
 
 	static int measureVisualHeight(ArmorHudConfig config, List<ItemStack> stacks) {
@@ -154,15 +153,15 @@ final class VanillaHotbarRenderer {
 	}
 
 	static int measureVisualHeight(ArmorHudConfig config, List<ItemStack> stacks, boolean editor) {
-		return rotatedHeight(config, measureWidth(config, stacks, editor), measureHeight(config, stacks, editor));
+		return ArmorHudRenderer.rotatedHeight(config, measureWidth(config, stacks, editor), measureHeight(config, stacks, editor));
 	}
 
-	private static LocalBounds measureLocalBounds(ArmorHudConfig config, List<ItemStack> stacks, boolean editor) {
+	private static ArmorHudRenderer.LocalBounds measureLocalBounds(ArmorHudConfig config, List<ItemStack> stacks, boolean editor) {
 		List<VanillaSlot> slots = collectSlots(config, stacks, editor);
 		if (slots.isEmpty()) {
 			int visualW = Math.max(1, measureVisualWidth(config, stacks, editor));
 			int visualH = Math.max(1, measureVisualHeight(config, stacks, editor));
-			return new LocalBounds(0, 0, visualW, visualH);
+			return new ArmorHudRenderer.LocalBounds(0, 0, visualW, visualH);
 		}
 		int slotCount = slots.size();
 		int totalLength = measureLength(slotCount);
@@ -208,51 +207,9 @@ final class VanillaHotbarRenderer {
 			}
 		}
 
-		int relLeft;
-		int relTop;
-		int relRight;
-		int relBottom;
-		if (config.rotation == 0.0f) {
-			relLeft = (int) Math.floor(minX * config.scale);
-			relTop = (int) Math.floor(minY * config.scale);
-			relRight = (int) Math.ceil(maxX * config.scale);
-			relBottom = (int) Math.ceil(maxY * config.scale);
-		} else {
-			double baseWidth = config.alignment == HudAlignment.VERTICAL ? SLOT_SIZE : totalLength;
-			double baseHeight = config.alignment == HudAlignment.VERTICAL ? totalLength : SLOT_SIZE;
-			double pivotX = baseWidth / 2.0;
-			double pivotY = baseHeight / 2.0;
-			double rad = Math.toRadians(config.rotation);
-			double cos = Math.cos(rad);
-			double sin = Math.sin(rad);
-			double[] xs = {minX, maxX, minX, maxX};
-			double[] ys = {minY, minY, maxY, maxY};
-			double rMinX = Double.POSITIVE_INFINITY;
-			double rMinY = Double.POSITIVE_INFINITY;
-			double rMaxX = Double.NEGATIVE_INFINITY;
-			double rMaxY = Double.NEGATIVE_INFINITY;
-			for (int k = 0; k < 4; k++) {
-				double dx = xs[k] - pivotX;
-				double dy = ys[k] - pivotY;
-				double rx = pivotX + dx * cos - dy * sin;
-				double ry = pivotY + dx * sin + dy * cos;
-				rMinX = Math.min(rMinX, rx);
-				rMinY = Math.min(rMinY, ry);
-				rMaxX = Math.max(rMaxX, rx);
-				rMaxY = Math.max(rMaxY, ry);
-			}
-			relLeft = (int) Math.floor(rMinX * config.scale);
-			relTop = (int) Math.floor(rMinY * config.scale);
-			relRight = (int) Math.ceil(rMaxX * config.scale);
-			relBottom = (int) Math.ceil(rMaxY * config.scale);
-		}
-
-		return new LocalBounds(
-			relLeft,
-			relTop,
-			Math.max(1, relRight - relLeft),
-			Math.max(1, relBottom - relTop)
-		);
+		double baseWidth = config.alignment == HudAlignment.VERTICAL ? SLOT_SIZE : totalLength;
+		double baseHeight = config.alignment == HudAlignment.VERTICAL ? totalLength : SLOT_SIZE;
+		return ArmorHudRenderer.computeRotatedBounds(minX, minY, maxX, maxY, baseWidth / 2.0, baseHeight / 2.0, config, true);
 	}
 
 	static ArmorHudRenderer.HudBounds visualBounds(ArmorHudConfig config, List<ItemStack> stacks, int screenWidth, int screenHeight) {
@@ -260,17 +217,7 @@ final class VanillaHotbarRenderer {
 	}
 
 	static ArmorHudRenderer.HudBounds visualBounds(ArmorHudConfig config, List<ItemStack> stacks, int screenWidth, int screenHeight, boolean editor) {
-		LocalBounds local = measureLocalBounds(config, stacks, editor);
-		int originX = renderX(config, stacks, screenWidth, editor);
-		int originY = renderY(config, stacks, screenHeight, editor);
-		return new ArmorHudRenderer.HudBounds(
-			originX + local.offsetX(),
-			originY + local.offsetY(),
-			local.width(),
-			local.height(),
-			local.offsetX(),
-			local.offsetY()
-		);
+		return ArmorHudRenderer.buildHudBounds(config, measureLocalBounds(config, stacks, editor), screenWidth, screenHeight);
 	}
 
 	static int renderX(ArmorHudConfig config, List<ItemStack> stacks, int screenWidth) {
@@ -278,10 +225,7 @@ final class VanillaHotbarRenderer {
 	}
 
 	static int renderX(ArmorHudConfig config, List<ItemStack> stacks, int screenWidth, boolean editor) {
-		LocalBounds local = measureLocalBounds(config, stacks, editor);
-		int rawX = config.resolveX(screenWidth);
-		int clampedVisX = ArmorHudRenderer.clampVisualX(rawX + local.offsetX(), local.width(), screenWidth);
-		return clampedVisX - local.offsetX();
+		return ArmorHudRenderer.clampOriginX(config, measureLocalBounds(config, stacks, editor), screenWidth);
 	}
 
 	static int renderY(ArmorHudConfig config, List<ItemStack> stacks, int screenHeight) {
@@ -289,10 +233,7 @@ final class VanillaHotbarRenderer {
 	}
 
 	static int renderY(ArmorHudConfig config, List<ItemStack> stacks, int screenHeight, boolean editor) {
-		LocalBounds local = measureLocalBounds(config, stacks, editor);
-		int rawY = config.resolveY(screenHeight);
-		int clampedVisY = ArmorHudRenderer.clampVisualY(rawY + local.offsetY(), local.height(), screenHeight);
-		return clampedVisY - local.offsetY();
+		return ArmorHudRenderer.clampOriginY(config, measureLocalBounds(config, stacks, editor), screenHeight);
 	}
 
 	static void render(GuiGraphicsExtractor graphics, ArmorHudConfig config, List<ItemStack> stacks, int screenWidth, int screenHeight, boolean editor) {
@@ -344,7 +285,7 @@ final class VanillaHotbarRenderer {
 
 			if (!slot.stack.isEmpty()) {
 				ArmorHudRenderer.drawItemWithOptionalPulse(graphics, config, slot.stack, itemX, itemY, warning(config, slot.stack));
-				drawDurabilityBar(graphics, config, slot.stack, itemX, itemY);
+				drawDurabilityBar(graphics, config, slot.stack, itemX, itemY, editor);
 				drawWarningAndText(graphics, config, slot.slotIndex(), slot.stack, itemX, itemY, bob);
 			} else if (slot.emptySilhouette != null) {
 				graphics.blitSprite(RenderPipelines.GUI_TEXTURED, slot.emptySilhouette, itemX, itemY, ITEM_SIZE, ITEM_SIZE);
@@ -354,8 +295,8 @@ final class VanillaHotbarRenderer {
 		pose.popMatrix();
 	}
 
-	private static void drawDurabilityBar(GuiGraphicsExtractor g, ArmorHudConfig config, ItemStack stack, int itemX, int itemY) {
-		if (!config.showDurabilityBar || stack.isEmpty() || !stack.isDamageableItem()) return;
+	private static void drawDurabilityBar(GuiGraphicsExtractor g, ArmorHudConfig config, ItemStack stack, int itemX, int itemY, boolean editor) {
+		if (!ArmorHudRenderer.shouldShowDurabilityBar(config, stack, editor)) return;
 		float fraction = durability(stack);
 		int barX = itemX + 2;
 		int barY = itemY + 13;
@@ -372,7 +313,7 @@ final class VanillaHotbarRenderer {
 			WarningPos wp = resolveWarningPos(config, slotIndex, stack, itemX, itemY, font);
 			int warnX = wp.x() + (wp.verticalBob() ? 0 : bob);
 			int warnY = wp.y() + (wp.verticalBob() ? bob : 0);
-			drawWarningBadge(g, warnX, warnY, config);
+			ArmorHudRenderer.drawWarningMarker(g, warnX, warnY, config, false);
 		}
 
 		String text = ArmorHudRenderer.slotReadoutText(config, slotIndex, stack);
@@ -393,22 +334,6 @@ final class VanillaHotbarRenderer {
 
 			drawScaledString(g, font, text, textX, textY, textScale, color);
 		}
-	}
-
-	private static void drawWarningBadge(GuiGraphicsExtractor g, int x, int y, ArmorHudConfig config) {
-		boolean pulsing = config != null && config.pulseLowDurabilityIcon;
-		float pulse = pulsing ? ArmorHudRenderer.computeWarningPulse(config) : 0.0f;
-		int badgeColor = pulsing ? (pulse > 0.5f ? 0xFFFF4040 : 0xFFB01020) : 0xFFE51F2F;
-		if (pulsing && pulse > 0.6f) {
-			g.fill(x - 1, y + 1, x + 10, y + 8, 0x55FF4040);
-		}
-		g.fill(x + 2, y, x + 7, y + 1, badgeColor);
-		g.fill(x + 1, y + 1, x + 8, y + 2, badgeColor);
-		g.fill(x, y + 2, x + 9, y + 7, badgeColor);
-		g.fill(x + 1, y + 7, x + 8, y + 8, badgeColor);
-		g.fill(x + 2, y + 8, x + 7, y + 9, badgeColor);
-		g.fill(x + 4, y + 2, x + 5, y + 6, 0xFFFFFFFF);
-		g.fill(x + 4, y + 7, x + 5, y + 8, 0xFFFFFFFF);
 	}
 
 	private static void drawScaledString(GuiGraphicsExtractor g, Font font, String text, int x, int y, float scale, int color) {
@@ -475,19 +400,5 @@ final class VanillaHotbarRenderer {
 
 	private static float durability(ItemStack s) {
 		return s.getMaxDamage() <= 0 ? 1f : 1f - (float) s.getDamageValue() / s.getMaxDamage();
-	}
-
-	private static int rotatedWidth(ArmorHudConfig c, int w, int h) {
-		double r = Math.toRadians(c.rotation);
-		return Math.max(1, (int) Math.ceil(Math.abs(w * c.scale * Math.cos(r)) + Math.abs(h * c.scale * Math.sin(r))));
-	}
-
-	private static int rotatedHeight(ArmorHudConfig c, int w, int h) {
-		double r = Math.toRadians(c.rotation);
-		return Math.max(1, (int) Math.ceil(Math.abs(w * c.scale * Math.sin(r)) + Math.abs(h * c.scale * Math.cos(r))));
-	}
-
-	private static int clamp(int value, int min, int max) {
-		return Math.max(min, Math.min(max, value));
 	}
 }
