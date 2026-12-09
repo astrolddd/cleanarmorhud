@@ -142,7 +142,7 @@ public class NumberStepperWidget extends Widget {
 
 	@Override
 	public boolean mouseClicked(double mouseX, double mouseY, int button) {
-		if (!visible || !enabled || button != 0) return false;
+		if (!visible || !enabled || !isLeftClick(button)) return false;
 		return handleMouseClick(mouseX, mouseY);
 	}
 

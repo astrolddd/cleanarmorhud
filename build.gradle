@@ -28,7 +28,12 @@ dependencies {
 loom {
 	runs {
 		client {
-			vmArgs "-Xmx2G"
+			if (project.hasProperty("autotest")) {
+				vmArgs "-Xms256M", "-Xmx1024M", "-XX:ActiveProcessorCount=2", "-XX:TieredStopAtLevel=1"
+				property "autotest", project.property("autotest").toString()
+			} else {
+				vmArgs "-Xmx2G"
+			}
 		}
 	}
 }

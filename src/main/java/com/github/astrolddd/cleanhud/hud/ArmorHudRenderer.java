@@ -855,6 +855,16 @@ public final class ArmorHudRenderer {
 		};
 	}
 
+	static boolean allSlotsDisabled(ArmorHudConfig config) {
+		return config != null
+			&& !config.showHelmet
+			&& !config.showChestplate
+			&& !config.showLeggings
+			&& !config.showBoots
+			&& !config.showOffhandItem
+			&& !config.showMainHandItem;
+	}
+
 	static boolean isFullDurabilityHidden(ArmorHudConfig config, ItemStack stack, boolean editor) {
 		return !editor && config != null && config.hideWhenFullDurability
 			&& stack != null && !stack.isEmpty()
@@ -880,7 +890,7 @@ public final class ArmorHudRenderer {
 			}
 			return true;
 		}
-		return isArmorSlotEnabled(config, index);
+		return isArmorSlotEnabled(config, index) || (editor && allSlotsDisabled(config));
 	}
 
 	private static boolean hasVisibleStack(ArmorHudConfig config, List<ItemStack> armorStacks, boolean editor) {
@@ -1085,13 +1095,15 @@ public final class ArmorHudRenderer {
 			}
 		}
 
+		boolean anyArmorEnabled = config == null || config.showHelmet || config.showChestplate || config.showLeggings || config.showBoots;
+		boolean fallbackAllArmor = !anyArmorEnabled && allSlotsDisabled(config);
 		List<ItemStack> preview = new ArrayList<>(6);
-		preview.add(ItemStack.EMPTY);
-		preview.add(ItemStack.EMPTY);
-		preview.add((config == null || config.showHelmet) ? safePreviewItem(net.minecraft.world.item.Items.DIAMOND_HELMET, 363) : ItemStack.EMPTY);
-		preview.add((config == null || config.showChestplate) ? safePreviewItem(net.minecraft.world.item.Items.DIAMOND_CHESTPLATE, 528) : ItemStack.EMPTY);
-		preview.add((config == null || config.showLeggings) ? safePreviewItem(net.minecraft.world.item.Items.DIAMOND_LEGGINGS, 495) : ItemStack.EMPTY);
-		preview.add((config == null || config.showBoots) ? safePreviewItem(net.minecraft.world.item.Items.DIAMOND_BOOTS, 429) : ItemStack.EMPTY);
+		preview.add((!anyArmorEnabled && config != null && config.showOffhandItem) ? safePreviewItem(net.minecraft.world.item.Items.SHIELD, 336) : ItemStack.EMPTY);
+		preview.add((!anyArmorEnabled && config != null && config.showMainHandItem) ? safePreviewItem(net.minecraft.world.item.Items.DIAMOND_SWORD, 1561) : ItemStack.EMPTY);
+		preview.add((config == null || config.showHelmet || fallbackAllArmor) ? safePreviewItem(net.minecraft.world.item.Items.DIAMOND_HELMET, 363) : ItemStack.EMPTY);
+		preview.add((config == null || config.showChestplate || fallbackAllArmor) ? safePreviewItem(net.minecraft.world.item.Items.DIAMOND_CHESTPLATE, 528) : ItemStack.EMPTY);
+		preview.add((config == null || config.showLeggings || fallbackAllArmor) ? safePreviewItem(net.minecraft.world.item.Items.DIAMOND_LEGGINGS, 495) : ItemStack.EMPTY);
+		preview.add((config == null || config.showBoots || fallbackAllArmor) ? safePreviewItem(net.minecraft.world.item.Items.DIAMOND_BOOTS, 429) : ItemStack.EMPTY);
 		return preview;
 	}
 

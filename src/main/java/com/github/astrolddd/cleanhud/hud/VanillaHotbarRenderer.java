@@ -102,7 +102,7 @@ final class VanillaHotbarRenderer {
 		int armorOffset = 0;
 		for (int a = 0; a < 4; a++) {
 			int stackIdx = 2 + a;
-			if (!ArmorHudRenderer.isArmorSlotEnabled(config, stackIdx)) {
+			if (!ArmorHudRenderer.isArmorSlotEnabled(config, stackIdx) && !(editor && ArmorHudRenderer.allSlotsDisabled(config))) {
 				continue;
 			}
 			ItemStack armorStack = stacks.get(stackIdx);

@@ -9,6 +9,5 @@ pluginManagement {
 	}
 }
 
-// Should match your modid
-rootProject.name = 'cleanhud-26.2'
+rootProject.name = 'cleanhud'
 

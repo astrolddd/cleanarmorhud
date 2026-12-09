@@ -3,6 +3,7 @@ package com.github.astrolddd.cleanhud.screen;
 import com.astrolddd.vanadium.anim.Anim;
 import com.astrolddd.vanadium.draw.Draw;
 import com.astrolddd.vanadium.theme.UiTheme;
+import com.astrolddd.vanadium.util.InputCompat;
 import com.astrolddd.vanadium.widget.RoundedButton;
 import com.github.astrolddd.cleanhud.config.ArmorHudConfig;
 import com.github.astrolddd.cleanhud.config.ConfigManager;
@@ -208,7 +209,7 @@ public class HudRepositionScreen extends Screen {
 			return true;
 		}
 
-		if (event.button() == 0 || event.button() == 1) {
+		if (event.button() == InputCompat.MOUSE_BUTTON_LEFT || event.button() == InputCompat.MOUSE_BUTTON_RIGHT) {
 			int mx = (int) event.x();
 			int my = (int) event.y();
 			List<ItemStack> preview = ArmorHudRenderer.previewStacks(config);
@@ -327,7 +328,7 @@ public class HudRepositionScreen extends Screen {
 		if (doneButton != null) {
 			doneButton.mouseReleased(event);
 		}
-		if (event.button() == 0 || event.button() == 1) {
+		if (event.button() == InputCompat.MOUSE_BUTTON_LEFT || event.button() == InputCompat.MOUSE_BUTTON_RIGHT) {
 			mode = InteractionMode.NONE;
 		}
 		return super.mouseReleased(event);
