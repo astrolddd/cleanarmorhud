@@ -2,7 +2,6 @@ package com.github.astrolddd.cleanhud;
 
 import com.astrolddd.vanadium.hub.ModHub;
 import com.github.astrolddd.cleanhud.config.ConfigManager;
-import com.github.astrolddd.cleanhud.config.ArmorHudConfig;
 import com.github.astrolddd.cleanhud.hud.ArmorHudRenderer;
 import com.github.astrolddd.cleanhud.screen.ArmorHudConfigScreen;
 import com.mojang.blaze3d.platform.InputConstants;
@@ -41,10 +40,6 @@ public class CleanHudClient implements ClientModInitializer {
 
 		ClientTickEvents.END_CLIENT_TICK.register(CleanHudClient::handleClientTick);
 
-		if ("true".equalsIgnoreCase(System.getProperty("autotest")) || "cleanhud".equalsIgnoreCase(System.getProperty("autotest"))) {
-			com.github.astrolddd.cleanhud.test.CleanHudAutoTestRunner.init();
-		}
-
 		CleanHud.LOGGER.info("CleanHud client initialized");
 	}
 
@@ -72,10 +67,6 @@ public class CleanHudClient implements ClientModInitializer {
 	}
 
 	public static void handleClientTick(Minecraft client) {
-		if (com.github.astrolddd.cleanhud.test.CleanHudAutoTestRunner.isRunning()) {
-			com.github.astrolddd.cleanhud.test.CleanHudAutoTestRunner.tick(client);
-		}
-
 		if (OPEN_CONFIG_KEY != null) {
 			while (OPEN_CONFIG_KEY.consumeClick()) {
 				if (client.player != null) {
@@ -93,6 +84,11 @@ public class CleanHudClient implements ClientModInitializer {
 			|| client.gui.screen() instanceof com.astrolddd.vanadium.hud.HudLayoutScreen) {
 			return;
 		}
+
+		List<ItemStack> armor = ArmorHudRenderer.collectArmorStacks(client.player);
+		ArmorHudRenderer.render(graphics, ConfigManager.get(), armor, graphics.guiWidth(), graphics.guiHeight());
+	}
+}
 
 		List<ItemStack> armor = ArmorHudRenderer.collectArmorStacks(client.player);
 		ArmorHudRenderer.render(graphics, ConfigManager.get(), armor, graphics.guiWidth(), graphics.guiHeight());
