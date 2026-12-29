@@ -1,0 +1,40 @@
+modLoader="javafml"
+loaderVersion="[1,)"
+license="PolyForm-Strict-1.0.0"
+issueTrackerURL="https://github.com/astrolddd/cleanhud/issues"
+
+[[mods]]
+modId="cleanhud"
+version="${mod_version}"
+displayName="CleanArmorHUD"
+displayURL="https://github.com/astrolddd/cleanhud"
+iconFile="assets/cleanhud/icon.png"
+authors="astrolddd"
+description='''A fully customizable, modern armor HUD with drag-and-drop positioning and a polished editor.'''
+
+[[mixins]]
+    config="cleanhud.mixins.json"
+
+[modproperties.cleanhud]
+    modrinthId="cleanarmorhud"
+
+[[dependencies.cleanhud]]
+    modId="neoforge"
+    type="required"
+    versionRange="[26.3,)"
+    ordering="NONE"
+    side="CLIENT"
+
+[[dependencies.cleanhud]]
+    modId="minecraft"
+    type="required"
+    versionRange="[26.3,26.4)"
+    ordering="NONE"
+    side="CLIENT"
+
+[[dependencies.cleanhud]]
+    modId="vanadium"
+    type="required"
+    versionRange="[1.0,)"
+    ordering="AFTER"
+    side="CLIENT"
