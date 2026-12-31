@@ -14,7 +14,6 @@ import net.minecraft.world.item.ItemStack;
 import java.util.List;
 
 public class CleanHudClient {
-	public static final Identifier ARMOR_HUD_ID = Identifier.fromNamespaceAndPath(CleanHud.MOD_ID, "armor_hud");
 	public static final Identifier CATEGORY_ID = Identifier.fromNamespaceAndPath(CleanHud.MOD_ID, "cleanhud");
 	public static KeyMapping OPEN_CONFIG_KEY;
 	private static int remainingBurstSounds = 0;
@@ -28,6 +27,7 @@ public class CleanHudClient {
 	public static void initCommon() {
 		ConfigManager.load();
 		ModHub.register(CleanHud.MOD_ID, "CleanArmorHUD", ArmorHudConfigScreen::new);
+
 
 		CleanHud.LOGGER.info("CleanHud client initialized");
 	}
@@ -56,6 +56,7 @@ public class CleanHudClient {
 	}
 
 	public static void handleClientTick(Minecraft client) {
+
 		if (OPEN_CONFIG_KEY != null) {
 			while (OPEN_CONFIG_KEY.consumeClick()) {
 				if (client.player != null) {
@@ -74,7 +75,6 @@ public class CleanHudClient {
 		Minecraft client = Minecraft.getInstance();
 		ArmorHudConfig config = ConfigManager.get();
 		if (client.player == null || (config.hideInSpectator && client.player.isSpectator()) || VersionBridge.isHudHidden(client)
-			|| VersionBridge.getScreen(client) instanceof com.github.astrolddd.cleanhud.screen.HudRepositionScreen
 			|| VersionBridge.getScreen(client) instanceof com.astrolddd.vanadium.hud.HudLayoutScreen) {
 			return;
 		}
