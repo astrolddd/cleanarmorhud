@@ -10,10 +10,8 @@ import com.github.astrolddd.cleanhud.config.WarningPosition;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.Identifier;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.player.Player;
@@ -68,25 +66,16 @@ public final class ArmorHudRenderer {
 	}
 
 	private static List<ItemStack> testInventoryOverride = null;
-	private static Boolean testOffhandOnLeftOverride = null;
 
 	public static void setTestInventoryOverride(List<ItemStack> items) {
 		testInventoryOverride = items;
 	}
 
-	public static void setTestOffhandSideOverride(Boolean offhandOnLeft) {
-		testOffhandOnLeftOverride = offhandOnLeft;
-	}
-
 	public static void clearTestOverrides() {
 		testInventoryOverride = null;
-		testOffhandOnLeftOverride = null;
 	}
 
 	public static boolean isOffhandOnLeft() {
-		if (testOffhandOnLeftOverride != null) {
-			return testOffhandOnLeftOverride;
-		}
 		Minecraft client = Minecraft.getInstance();
 		Player player = client != null ? client.player : null;
 		return player == null || player.getMainArm() == HumanoidArm.RIGHT;
@@ -258,20 +247,6 @@ public final class ArmorHudRenderer {
 		return stacks;
 	}
 
-	public static int countEquipped(List<ItemStack> armorStacks) {
-		int count = 0;
-		for (ItemStack stack : armorStacks) {
-			if (!stack.isEmpty()) {
-				count++;
-			}
-		}
-		return count;
-	}
-
-	public static int measureWidth(ArmorHudConfig config, List<ItemStack> armorStacks) {
-		return measureWidth(config, armorStacks, true);
-	}
-
 	public static int measureWidth(ArmorHudConfig config, List<ItemStack> armorStacks, boolean editor) {
 		if (config.isVanillaStyle()) {
 			return VanillaHotbarRenderer.measureWidth(config, armorStacks, editor);
@@ -285,10 +260,6 @@ public final class ArmorHudRenderer {
 			return slotWidth * slots + config.spacing * (slots - 1);
 		}
 		return slotWidth;
-	}
-
-	public static int measureHeight(ArmorHudConfig config, List<ItemStack> armorStacks) {
-		return measureHeight(config, armorStacks, true);
 	}
 
 	static int measureHeight(ArmorHudConfig config, List<ItemStack> armorStacks, boolean editor) {
@@ -306,19 +277,11 @@ public final class ArmorHudRenderer {
 		return slotHeight;
 	}
 
-	public static int measureVisualWidth(ArmorHudConfig config, List<ItemStack> armorStacks) {
-		return measureVisualWidth(config, armorStacks, true);
-	}
-
 	static int measureVisualWidth(ArmorHudConfig config, List<ItemStack> armorStacks, boolean editor) {
 		if (config.isVanillaStyle()) {
 			return VanillaHotbarRenderer.measureVisualWidth(config, armorStacks, editor);
 		}
 		return rotatedWidth(config, measureWidth(config, armorStacks, editor), measureHeight(config, armorStacks, editor));
-	}
-
-	public static int measureVisualHeight(ArmorHudConfig config, List<ItemStack> armorStacks) {
-		return measureVisualHeight(config, armorStacks, true);
 	}
 
 	static int measureVisualHeight(ArmorHudConfig config, List<ItemStack> armorStacks, boolean editor) {
@@ -428,7 +391,7 @@ public final class ArmorHudRenderer {
 		int maxY = Integer.MIN_VALUE;
 		for (int i = 0; i < armorStacks.size(); i++) {
 			ItemStack stack = armorStacks.get(i);
-			if (!shouldRenderStack(config, armorStacks, i, stack, editor)) {
+			if (!shouldRenderStack(config, i, stack, editor)) {
 				continue;
 			}
 			int slotX = config.alignment == HudAlignment.HORIZONTAL ? horizontalSlotX(config, armorStacks, i, strideX, editor) : 0;
@@ -538,20 +501,6 @@ public final class ArmorHudRenderer {
 		return clampVisualY(rawY + local.offsetY(), local.height(), screenHeight) - local.offsetY();
 	}
 
-	public static int visualX(ArmorHudConfig config, List<ItemStack> armorStacks, int screenWidth) {
-		if (config.isVanillaStyle()) {
-			return VanillaHotbarRenderer.renderX(config, armorStacks, screenWidth, true);
-		}
-		return renderX(config, armorStacks, screenWidth, true);
-	}
-
-	public static int visualY(ArmorHudConfig config, List<ItemStack> armorStacks, int screenHeight) {
-		if (config.isVanillaStyle()) {
-			return VanillaHotbarRenderer.renderY(config, armorStacks, screenHeight, true);
-		}
-		return renderY(config, armorStacks, screenHeight, true);
-	}
-
 	private static int slotHeight(ArmorHudConfig config, List<ItemStack> armorStacks, boolean editor) {
 		int height = 16 + config.padding * 2;
 		if (config.showDurabilityBar) {
@@ -605,7 +554,7 @@ public final class ArmorHudRenderer {
 		int maxWidth = 0;
 		for (int i = 0; i < armorStacks.size(); i++) {
 			ItemStack stack = armorStacks.get(i);
-			if (!shouldRenderStack(config, armorStacks, i, stack, editor)) {
+			if (!shouldRenderStack(config, i, stack, editor)) {
 				continue;
 			}
 			String readout = slotReadoutText(config, i, stack, editor);
@@ -630,7 +579,7 @@ public final class ArmorHudRenderer {
 		if (armorStacks != null) {
 			for (int i = 0; i < armorStacks.size(); i++) {
 				ItemStack stack = armorStacks.get(i);
-				if (!shouldRenderStack(config, armorStacks, i, stack, editor)) {
+				if (!shouldRenderStack(config, i, stack, editor)) {
 					continue;
 				}
 				String readout = slotReadoutText(config, i, stack, editor);
@@ -701,14 +650,14 @@ public final class ArmorHudRenderer {
 			if (i == 0) {
 				if (isWarning && !warnedOffhand) {
 					warnedOffhand = true;
-					playWarningSound(client);
+					playWarningSound();
 				} else if (!isWarning) {
 					warnedOffhand = false;
 				}
 			} else if (i == 1) {
 				if (isWarning && !warnedMainhand) {
 					warnedMainhand = true;
-					playWarningSound(client);
+					playWarningSound();
 				} else if (!isWarning) {
 					warnedMainhand = false;
 				}
@@ -716,7 +665,7 @@ public final class ArmorHudRenderer {
 				EquipmentSlot slot = ARMOR_SLOTS[i - 2];
 				if (isWarning && !WARNED_ARMOR.contains(slot)) {
 					WARNED_ARMOR.add(slot);
-					playWarningSound(client);
+					playWarningSound();
 				} else if (!isWarning) {
 					WARNED_ARMOR.remove(slot);
 				}
@@ -724,11 +673,7 @@ public final class ArmorHudRenderer {
 		}
 	}
 
-	public static void triggerWarningSoundBurst(int count, float intervalSeconds) {
-		com.github.astrolddd.cleanhud.CleanHudClient.triggerWarningSoundBurst(count, intervalSeconds);
-	}
-
-	private static void playWarningSound(Minecraft client) {
+	private static void playWarningSound() {
 		ArmorHudConfig config = com.github.astrolddd.cleanhud.config.ConfigManager.get();
 		com.github.astrolddd.cleanhud.CleanHudClient.triggerWarningSoundBurst(config.breakSoundCount, config.breakSoundInterval);
 	}
@@ -739,10 +684,6 @@ public final class ArmorHudRenderer {
 
 	private static int renderY(ArmorHudConfig config, List<ItemStack> armorStacks, int screenHeight, boolean editor) {
 		return clampOriginY(config, measureLocalBounds(config, armorStacks, editor), screenHeight);
-	}
-
-	public static int storedYFromVisualY(ArmorHudConfig config, List<ItemStack> armorStacks, int visualY) {
-		return visualY;
 	}
 
 	private static void renderTransformed(GuiGraphics graphics, ArmorHudConfig config, List<ItemStack> armorStacks, int x, int y, int hudWidth, int hudHeight, boolean editor) {
@@ -764,7 +705,7 @@ public final class ArmorHudRenderer {
 		int maxTextWidth = maxDurabilityTextWidth(config, armorStacks, editor);
 		for (int i = 0; i < armorStacks.size(); i++) {
 			ItemStack stack = armorStacks.get(i);
-			if (!shouldRenderStack(config, armorStacks, i, stack, editor)) {
+			if (!shouldRenderStack(config, i, stack, editor)) {
 				continue;
 			}
 			int slotX = config.alignment == HudAlignment.HORIZONTAL ? horizontalSlotX(config, armorStacks, i, strideX, editor) : 0;
@@ -862,6 +803,14 @@ public final class ArmorHudRenderer {
 			}
 		}
 		return out;
+	}
+
+	public static List<Integer> collectVanillaSlotOrderForTest(ArmorHudConfig config, List<ItemStack> stacks) {
+		return collectVanillaSlotOrderForTest(config, stacks, true);
+	}
+
+	public static List<Integer> collectVanillaSlotOrderForTest(ArmorHudConfig config, List<ItemStack> stacks, boolean editor) {
+		return VanillaHotbarRenderer.collectSlotIds(config, stacks, editor);
 	}
 
 	public static List<Integer> getOrderedSplitSlotsForEditor(ArmorHudConfig config) {
@@ -989,7 +938,7 @@ public final class ArmorHudRenderer {
 		for (int idx : slotIndices) {
 			if (idx < 0 || idx >= stacks.size()) continue;
 			ItemStack st = stacks.get(idx);
-			if (!shouldRenderStack(config, stacks, idx, st, editor)) continue;
+			if (!shouldRenderStack(config, idx, st, editor)) continue;
 			String t = slotReadoutText(config, idx, st, editor);
 			if (!t.isEmpty()) {
 				maxW = Math.max(maxW, scaledTextWidth(font, t, textScale));
@@ -1037,7 +986,7 @@ public final class ArmorHudRenderer {
 		int idx = p.slotIndex();
 		if (idx < 0 || idx >= stacks.size()) return;
 		ItemStack stack = stacks.get(idx);
-		if (!shouldRenderStack(config, stacks, idx, stack, editor)) return;
+		if (!shouldRenderStack(config, idx, stack, editor)) return;
 
 		int pad = config.padding;
 		int slotW = 16 + pad * 2;
@@ -1256,7 +1205,7 @@ public final class ArmorHudRenderer {
 	private static int verticalLayoutSlots(ArmorHudConfig config, List<ItemStack> armorStacks, boolean editor) {
 		int slots = visibleHandRows(config, armorStacks, editor);
 		for (int i = 2; i < armorStacks.size(); i++) {
-			if (shouldRenderStack(config, armorStacks, i, armorStacks.get(i), editor)) {
+			if (shouldRenderStack(config, i, armorStacks.get(i), editor)) {
 				slots++;
 			}
 		}
@@ -1265,10 +1214,10 @@ public final class ArmorHudRenderer {
 
 	private static int visibleHandRows(ArmorHudConfig config, List<ItemStack> armorStacks, boolean editor) {
 		int rows = 0;
-		if (armorStacks.size() > 1 && shouldRenderStack(config, armorStacks, 1, armorStacks.get(1), editor)) {
+		if (armorStacks.size() > 1 && shouldRenderStack(config, 1, armorStacks.get(1), editor)) {
 			rows++;
 		}
-		if (armorStacks.size() > 0 && shouldRenderStack(config, armorStacks, 0, armorStacks.get(0), editor)) {
+		if (armorStacks.size() > 0 && shouldRenderStack(config, 0, armorStacks.get(0), editor)) {
 			rows++;
 		}
 		return rows;
@@ -1278,7 +1227,7 @@ public final class ArmorHudRenderer {
 		int slots = 0;
 		for (int i = 0; i < armorStacks.size(); i++) {
 			ItemStack stack = armorStacks.get(i);
-			if (shouldRenderStack(config, armorStacks, i, stack, editor)) {
+			if (shouldRenderStack(config, i, stack, editor)) {
 				slots++;
 			}
 		}
@@ -1288,7 +1237,7 @@ public final class ArmorHudRenderer {
 	private static int visibleArmorRows(ArmorHudConfig config, List<ItemStack> armorStacks, boolean editor) {
 		int rows = 0;
 		for (int i = 2; i < armorStacks.size(); i++) {
-			if (shouldRenderStack(config, armorStacks, i, armorStacks.get(i), editor)) {
+			if (shouldRenderStack(config, i, armorStacks.get(i), editor)) {
 				rows++;
 			}
 		}
@@ -1304,7 +1253,7 @@ public final class ArmorHudRenderer {
 			return (offPos == MainHandPosition.BELOW ? armorRows : -1) * stride;
 		}
 		if (index == 1) {
-			boolean offhandVisible = !armorStacks.isEmpty() && shouldRenderStack(config, armorStacks, 0, armorStacks.get(0), editor);
+			boolean offhandVisible = !armorStacks.isEmpty() && shouldRenderStack(config, 0, armorStacks.get(0), editor);
 			if (mainPos == MainHandPosition.BELOW) {
 				boolean offhandAlsoBelow = offhandVisible && offPos == MainHandPosition.BELOW;
 				return (armorRows + (offhandAlsoBelow ? 1 : 0)) * stride;
@@ -1328,13 +1277,13 @@ public final class ArmorHudRenderer {
 		if (config != null && config.reverseArmorOrder) {
 			int limit = Math.min(5, armorStacks.size() - 1);
 			for (int k = index + 1; k <= limit; k++) {
-				if (shouldRenderStack(config, armorStacks, k, armorStacks.get(k), editor)) {
+				if (shouldRenderStack(config, k, armorStacks.get(k), editor)) {
 					count++;
 				}
 			}
 		} else {
 			for (int k = 2; k < index; k++) {
-				if (shouldRenderStack(config, armorStacks, k, armorStacks.get(k), editor)) {
+				if (shouldRenderStack(config, k, armorStacks.get(k), editor)) {
 					count++;
 				}
 			}
@@ -1345,7 +1294,7 @@ public final class ArmorHudRenderer {
 	private static int countVisible(ArmorHudConfig config, List<ItemStack> armorStacks, boolean editor) {
 		int count = 0;
 		for (int i = 0; i < armorStacks.size(); i++) {
-			if (shouldRenderStack(config, armorStacks, i, armorStacks.get(i), editor)) {
+			if (shouldRenderStack(config, i, armorStacks.get(i), editor)) {
 				count++;
 			}
 		}
@@ -1386,7 +1335,7 @@ public final class ArmorHudRenderer {
 			&& stack.isDamageableItem() && stack.getDamageValue() == 0;
 	}
 
-	private static boolean shouldRenderStack(ArmorHudConfig config, List<ItemStack> armorStacks, int index, ItemStack stack, boolean editor) {
+	private static boolean shouldRenderStack(ArmorHudConfig config, int index, ItemStack stack, boolean editor) {
 		if (stack == null || stack.isEmpty()) {
 			return false;
 		}
@@ -1407,7 +1356,7 @@ public final class ArmorHudRenderer {
 
 	private static boolean hasVisibleStack(ArmorHudConfig config, List<ItemStack> armorStacks, boolean editor) {
 		for (int i = 0; i < armorStacks.size(); i++) {
-			if (shouldRenderStack(config, armorStacks, i, armorStacks.get(i), editor)) {
+			if (shouldRenderStack(config, i, armorStacks.get(i), editor)) {
 				return true;
 			}
 		}
@@ -1439,10 +1388,6 @@ public final class ArmorHudRenderer {
 		return total > 0 ? total : baseCount;
 	}
 
-	static String slotReadoutText(ArmorHudConfig config, int slotIndex, ItemStack stack) {
-		return slotReadoutText(config, slotIndex, stack, true);
-	}
-
 	public static String slotReadoutText(ArmorHudConfig config, int slotIndex, ItemStack stack, boolean editor) {
 		if (config == null || stack == null || stack.isEmpty()) {
 			return "";
@@ -1466,10 +1411,6 @@ public final class ArmorHudRenderer {
 			return String.valueOf(resolveHandItemCount(stack, config.countMatchingInventoryItems));
 		}
 		return "";
-	}
-
-	static int slotReadoutColor(ArmorHudConfig config, ItemStack stack) {
-		return slotReadoutColor(config, -1, stack);
 	}
 
 	static int slotReadoutColor(ArmorHudConfig config, int slotIndex, ItemStack stack) {
@@ -1551,13 +1492,9 @@ public final class ArmorHudRenderer {
 		int background = 0xFF000000;
 		int fill = resolveDurabilityColor(config, durability);
 
-		var pose = graphics.pose();
-		pose.pushMatrix();
-		
 		graphics.fill(x, y, x + width, y + 2, background);
 		int fillWidth = Math.max(1, Math.round(width * durability));
 		graphics.fill(x, y, x + fillWidth, y + 1, fill);
-		pose.popMatrix();
 	}
 
 	private static float getDurabilityFraction(ItemStack stack) {
@@ -1616,10 +1553,6 @@ public final class ArmorHudRenderer {
 			case CURRENT_MAX -> remaining + "/" + max;
 			case NONE -> "";
 		};
-	}
-
-	public static List<ItemStack> previewStacks() {
-		return previewStacks(com.github.astrolddd.cleanhud.config.ConfigManager.get());
 	}
 
 	public static List<ItemStack> previewStacks(ArmorHudConfig config) {

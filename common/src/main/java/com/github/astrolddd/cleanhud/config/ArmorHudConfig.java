@@ -36,7 +36,6 @@ public class ArmorHudConfig {
 
 	public void setVanillaStyle(boolean val) {
 		this.vanillaStyle = val;
-		this.showOutline = val;
 	}
 	public int spacing = 1;
 	public int padding = 0;
@@ -50,7 +49,6 @@ public class ArmorHudConfig {
 	public boolean durabilityWarning = false;
 	public int durabilityWarningThreshold = 20;
 	public WarningPosition warningPosition = WarningPosition.AUTO;
-	public GuiTheme guiTheme = GuiTheme.DEFAULT;
 	public boolean darkTheme = false;
 	public float guiScale = 1.0f;
 	public float guiOpacity = 0.80f;
@@ -186,7 +184,6 @@ public class ArmorHudConfig {
 		copy.showBackground = showBackground;
 		copy.backgroundOpacity = backgroundOpacity;
 		copy.vanillaStyle = isVanillaStyle();
-		copy.showOutline = copy.vanillaStyle;
 		copy.playBreakSound = playBreakSound;
 		copy.breakSoundCount = breakSoundCount;
 		copy.breakSoundInterval = breakSoundInterval;
@@ -203,7 +200,6 @@ public class ArmorHudConfig {
 		copy.durabilityWarning = durabilityWarning;
 		copy.durabilityWarningThreshold = durabilityWarningThreshold;
 		copy.warningPosition = warningPosition;
-		copy.guiTheme = guiTheme;
 		copy.darkTheme = darkTheme;
 		copy.guiScale = guiScale;
 		copy.guiOpacity = guiOpacity;
@@ -246,12 +242,6 @@ public class ArmorHudConfig {
 			return Math.round(posY * screenHeight);
 		}
 		return Math.round(posY);
-	}
-
-	public void setRelativePosition(int x, int y, int screenWidth, int screenHeight) {
-		useRelativePosition = true;
-		posX = screenWidth > 0 ? (float) x / screenWidth : 0;
-		posY = screenHeight > 0 ? (float) y / screenHeight : 0;
 	}
 
 	public void validate() {
@@ -299,9 +289,6 @@ public class ArmorHudConfig {
 		if (offhandPosition == null) {
 			offhandPosition = MainHandPosition.ABOVE;
 		}
-		if (guiTheme == null) {
-			guiTheme = GuiTheme.DEFAULT;
-		}
 		guiScale = clamp(guiScale, 0.70f, 1.30f);
 		guiOpacity = clamp(guiOpacity, 0.20f, 1.00f);
 		if (!Float.isFinite(pulseSpeed)) pulseSpeed = 1.0f;
@@ -319,11 +306,10 @@ public class ArmorHudConfig {
 			posX = clamp(posX, -1.0f, 2.0f);
 			posY = clamp(posY, -1.0f, 2.0f);
 		}
-		if (showOutline && !vanillaStyle) {
+		if (showOutline) {
 			vanillaStyle = true;
+			showOutline = false;
 		}
-		showOutline = isVanillaStyle();
-		vanillaStyle = showOutline;
 	}
 
 	private static int normalizeOpaqueColor(int color, int fallback) {
@@ -378,7 +364,6 @@ public class ArmorHudConfig {
 			durabilityWarning == other.durabilityWarning &&
 			durabilityWarningThreshold == other.durabilityWarningThreshold &&
 			warningPosition == other.warningPosition &&
-			guiTheme == other.guiTheme &&
 			darkTheme == other.darkTheme &&
 			Float.compare(other.guiScale, guiScale) == 0 &&
 			Float.compare(other.guiOpacity, guiOpacity) == 0 &&
@@ -453,7 +438,6 @@ public class ArmorHudConfig {
 		this.durabilityWarning = other.durabilityWarning;
 		this.durabilityWarningThreshold = other.durabilityWarningThreshold;
 		this.warningPosition = other.warningPosition;
-		this.guiTheme = other.guiTheme;
 		this.darkTheme = other.darkTheme;
 		this.guiScale = other.guiScale;
 		this.guiOpacity = other.guiOpacity;

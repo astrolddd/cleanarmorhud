@@ -68,6 +68,18 @@ public class NumberStepperWidget extends Widget {
 		}
 	}
 
+	public int getValueForTest() {
+		return value;
+	}
+
+	public int getBoxCenterXForTest() {
+		return x + boxWidth() / 2;
+	}
+
+	public int getBoxCenterYForTest() {
+		return y + height / 2;
+	}
+
 	private int arrowColWidth() {
 		return 13;
 	}

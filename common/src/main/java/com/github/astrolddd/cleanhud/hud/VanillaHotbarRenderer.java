@@ -2,9 +2,7 @@ package com.github.astrolddd.cleanhud.hud;
 
 import net.minecraft.client.renderer.RenderPipelines;
 import com.github.astrolddd.cleanhud.config.ArmorHudConfig;
-import com.github.astrolddd.cleanhud.config.DurabilityMode;
 import com.github.astrolddd.cleanhud.config.DurabilityTextPosition;
-import com.github.astrolddd.cleanhud.config.HotbarSplitMode;
 import com.github.astrolddd.cleanhud.config.HudAlignment;
 import com.github.astrolddd.cleanhud.config.MainHandPosition;
 import com.github.astrolddd.cleanhud.config.WarningPosition;
@@ -12,7 +10,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.Identifier;
-import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.ArrayList;
@@ -33,50 +30,42 @@ final class VanillaHotbarRenderer {
 	private static final Identifier SILHOUETTE_OFFHAND = Identifier.fromNamespaceAndPath("minecraft", "container/slot/shield");
 	private static final Identifier SILHOUETTE_MAINHAND = Identifier.fromNamespaceAndPath("minecraft", "container/slot/sword");
 
-	private record VanillaSlot(int slotIndex, EquipmentSlot slotType, ItemStack stack, Identifier emptySilhouette, int offsetIndex) { }
+	private record VanillaSlot(int slotIndex, ItemStack stack, Identifier emptySilhouette, int offsetIndex) { }
 	private record WarningPos(int x, int y, boolean verticalBob) { }
 
 	private VanillaHotbarRenderer() { }
-
-	static int slotsAbove(ArmorHudConfig config, List<ItemStack> stacks) {
-		return slotsAbove(config, stacks, true);
-	}
 
 	static int slotsAbove(ArmorHudConfig config, List<ItemStack> stacks, boolean editor) {
 		if (stacks == null || stacks.size() < 6) return 0;
 		MainHandPosition offPos = config.offhandPosition != null ? config.offhandPosition : MainHandPosition.ABOVE;
 		MainHandPosition mainPos = config.mainHandPosition != null ? config.mainHandPosition : MainHandPosition.ABOVE;
 		int count = 0;
-		if (isOffhandVisible(config, stacks, editor) && offPos == MainHandPosition.ABOVE) {
+		if (isOffhandVisible(config, stacks) && offPos == MainHandPosition.ABOVE) {
 			count++;
 		}
-		if (isMainhandVisible(config, stacks, editor) && mainPos == MainHandPosition.ABOVE) {
+		if (isMainhandVisible(config, stacks) && mainPos == MainHandPosition.ABOVE) {
 			count++;
 		}
 		return count;
 	}
 
-	private static boolean isOffhandVisible(ArmorHudConfig config, List<ItemStack> stacks, boolean editor) {
+	private static boolean isOffhandVisible(ArmorHudConfig config, List<ItemStack> stacks) {
 		ItemStack offhand = stacks.get(0);
 		return config.showOffhandItem && !offhand.isEmpty();
 	}
 
-	private static boolean isMainhandVisible(ArmorHudConfig config, List<ItemStack> stacks, boolean editor) {
+	private static boolean isMainhandVisible(ArmorHudConfig config, List<ItemStack> stacks) {
 		ItemStack mainhand = stacks.get(1);
 		return config.showMainHandItem
 			&& (!config.mainHandToolsOnly || ArmorHudRenderer.isToolOrWeapon(mainhand))
 			&& !mainhand.isEmpty();
 	}
 
-	static List<VanillaSlot> collectSlots(ArmorHudConfig config, List<ItemStack> stacks) {
-		return collectSlots(config, stacks, true);
-	}
-
 	static List<VanillaSlot> collectSlots(ArmorHudConfig config, List<ItemStack> stacks, boolean editor) {
 		if (stacks == null || stacks.size() < 6) return List.of();
 
-		boolean offhandVisible = isOffhandVisible(config, stacks, editor);
-		boolean mainhandVisible = isMainhandVisible(config, stacks, editor);
+		boolean offhandVisible = isOffhandVisible(config, stacks);
+		boolean mainhandVisible = isMainhandVisible(config, stacks);
 		MainHandPosition offPos = config.offhandPosition != null ? config.offhandPosition : MainHandPosition.ABOVE;
 		MainHandPosition mainPos = config.mainHandPosition != null ? config.mainHandPosition : MainHandPosition.ABOVE;
 
@@ -93,13 +82,12 @@ final class VanillaHotbarRenderer {
 		// Above armor: Main Hand goes over Offhand; Offhand keeps inner priority adjacent to armor.
 		int aboveOffset = -slotsAbove;
 		if (mainhandVisible && mainPos == MainHandPosition.ABOVE) {
-			result.add(new VanillaSlot(1, EquipmentSlot.MAINHAND, stacks.get(1), SILHOUETTE_MAINHAND, aboveOffset++));
+			result.add(new VanillaSlot(1, stacks.get(1), SILHOUETTE_MAINHAND, aboveOffset++));
 		}
 		if (offhandVisible && offPos == MainHandPosition.ABOVE) {
-			result.add(new VanillaSlot(0, EquipmentSlot.OFFHAND, stacks.get(0), SILHOUETTE_OFFHAND, aboveOffset++));
+			result.add(new VanillaSlot(0, stacks.get(0), SILHOUETTE_OFFHAND, aboveOffset++));
 		}
 
-		EquipmentSlot[] armorTypes = { EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET };
 		Identifier[] silhouettes = { SILHOUETTE_HELMET, SILHOUETTE_CHEST, SILHOUETTE_LEGS, SILHOUETTE_BOOTS };
 		int[] order = config.reverseArmorOrder ? new int[]{ 3, 2, 1, 0 } : new int[]{ 0, 1, 2, 3 };
 		int armorOffset = 0;
@@ -109,16 +97,16 @@ final class VanillaHotbarRenderer {
 				continue;
 			}
 			ItemStack armorStack = stacks.get(stackIdx);
-			result.add(new VanillaSlot(stackIdx, armorTypes[a], armorStack, silhouettes[a], armorOffset++));
+			result.add(new VanillaSlot(stackIdx, armorStack, silhouettes[a], armorOffset++));
 		}
 
 		// Below armor: Offhand keeps inner priority adjacent to armor; Main Hand goes below Offhand.
 		int belowOffset = armorOffset;
 		if (offhandVisible && offPos == MainHandPosition.BELOW) {
-			result.add(new VanillaSlot(0, EquipmentSlot.OFFHAND, stacks.get(0), SILHOUETTE_OFFHAND, belowOffset++));
+			result.add(new VanillaSlot(0, stacks.get(0), SILHOUETTE_OFFHAND, belowOffset++));
 		}
 		if (mainhandVisible && mainPos == MainHandPosition.BELOW) {
-			result.add(new VanillaSlot(1, EquipmentSlot.MAINHAND, stacks.get(1), SILHOUETTE_MAINHAND, belowOffset));
+			result.add(new VanillaSlot(1, stacks.get(1), SILHOUETTE_MAINHAND, belowOffset));
 		}
 
 		return result;
@@ -137,17 +125,9 @@ final class VanillaHotbarRenderer {
 		return Math.max(1, slotCount) * SLOT_STEP + 2;
 	}
 
-	static int measureWidth(ArmorHudConfig config, List<ItemStack> stacks) {
-		return measureWidth(config, stacks, true);
-	}
-
 	static int measureWidth(ArmorHudConfig config, List<ItemStack> stacks, boolean editor) {
 		int count = collectSlots(config, stacks, editor).size();
 		return config.alignment == HudAlignment.VERTICAL ? SLOT_SIZE : measureLength(count);
-	}
-
-	static int measureHeight(ArmorHudConfig config, List<ItemStack> stacks) {
-		return measureHeight(config, stacks, true);
 	}
 
 	static int measureHeight(ArmorHudConfig config, List<ItemStack> stacks, boolean editor) {
@@ -155,16 +135,8 @@ final class VanillaHotbarRenderer {
 		return config.alignment == HudAlignment.VERTICAL ? measureLength(count) : SLOT_SIZE;
 	}
 
-	static int measureVisualWidth(ArmorHudConfig config, List<ItemStack> stacks) {
-		return measureVisualWidth(config, stacks, true);
-	}
-
 	static int measureVisualWidth(ArmorHudConfig config, List<ItemStack> stacks, boolean editor) {
 		return ArmorHudRenderer.rotatedWidth(config, measureWidth(config, stacks, editor), measureHeight(config, stacks, editor));
-	}
-
-	static int measureVisualHeight(ArmorHudConfig config, List<ItemStack> stacks) {
-		return measureVisualHeight(config, stacks, true);
 	}
 
 	static int measureVisualHeight(ArmorHudConfig config, List<ItemStack> stacks, boolean editor) {
@@ -227,24 +199,12 @@ final class VanillaHotbarRenderer {
 		return ArmorHudRenderer.computeRotatedBounds(minX, minY, maxX, maxY, baseWidth / 2.0, baseHeight / 2.0, config, true);
 	}
 
-	static ArmorHudRenderer.HudBounds visualBounds(ArmorHudConfig config, List<ItemStack> stacks, int screenWidth, int screenHeight) {
-		return visualBounds(config, stacks, screenWidth, screenHeight, true);
-	}
-
 	static ArmorHudRenderer.HudBounds visualBounds(ArmorHudConfig config, List<ItemStack> stacks, int screenWidth, int screenHeight, boolean editor) {
 		return ArmorHudRenderer.buildHudBounds(config, measureLocalBounds(config, stacks, editor), screenWidth, screenHeight);
 	}
 
-	static int renderX(ArmorHudConfig config, List<ItemStack> stacks, int screenWidth) {
-		return renderX(config, stacks, screenWidth, true);
-	}
-
 	static int renderX(ArmorHudConfig config, List<ItemStack> stacks, int screenWidth, boolean editor) {
 		return ArmorHudRenderer.clampOriginX(config, measureLocalBounds(config, stacks, editor), screenWidth);
-	}
-
-	static int renderY(ArmorHudConfig config, List<ItemStack> stacks, int screenHeight) {
-		return renderY(config, stacks, screenHeight, true);
 	}
 
 	static int renderY(ArmorHudConfig config, List<ItemStack> stacks, int screenHeight, boolean editor) {
@@ -427,8 +387,8 @@ final class VanillaHotbarRenderer {
 		int idx = p.slotIndex();
 		if (stacks == null || idx < 0 || idx >= stacks.size()) return;
 		ItemStack st = stacks.get(idx);
-		if (idx == 0 && !isOffhandVisible(config, stacks, editor)) return;
-		if (idx == 1 && !isMainhandVisible(config, stacks, editor)) return;
+		if (idx == 0 && !isOffhandVisible(config, stacks)) return;
+		if (idx == 1 && !isMainhandVisible(config, stacks)) return;
 		if (idx >= 2) {
 			if (!ArmorHudRenderer.isArmorSlotEnabled(config, idx) && !(editor && ArmorHudRenderer.allSlotsDisabled(config))) return;
 		}

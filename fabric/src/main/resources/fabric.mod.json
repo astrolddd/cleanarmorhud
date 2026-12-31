@@ -11,7 +11,7 @@
     "homepage": "https://github.com/astrolddd/cleanarmorhud",
     "sources": "https://github.com/astrolddd/cleanarmorhud"
   },
-  "license": "PolyForm-Strict-1.0.0",
+  "license": "All-Rights-Reserved",
   "icon": "assets/cleanhud/icon.png",
   "environment": "client",
   "mixins": [

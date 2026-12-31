@@ -72,6 +72,29 @@ public class ArmorHudConfigScreen extends BaseConfigScreen {
         }, null);
     }
 
+    public void openColorPickerForTest(String title, int initialColor, IntConsumer onApplied) {
+        openColorPicker(title, initialColor, null, onApplied);
+    }
+
+    public ColorPickerDialog getColorPickerDialogForTest() {
+        return colorPickerDialog;
+    }
+
+    public int scrollWidgetIntoViewForTest(Widget target) {
+        if (scrollContainer == null || target == null) return 0;
+        int viewportY = getScrollViewportY();
+        int viewportH = getScrollViewportH();
+        int relTop = target.y - viewportY;
+        int relBottom = relTop + target.height;
+        float cur = scrollContainer.getScrollY();
+        if (relTop < cur + 4) {
+            scrollContainer.setScrollY(Math.max(0.0f, relTop - 8.0f));
+        } else if (relBottom > cur + viewportH - 4) {
+            scrollContainer.setScrollY(Math.min((float) scrollContainer.getMaxScroll(), relBottom - viewportH + 8.0f));
+        }
+        return Math.round(scrollContainer.getScrollY());
+    }
+
     @Override
     protected void buildConfig() {
         ConfigTab layoutTab = addTab("Layout");
@@ -672,9 +695,6 @@ public class ArmorHudConfigScreen extends BaseConfigScreen {
                 screenSize[0] = sw;
                 screenSize[1] = sh;
                 List<ItemStack> stacks = ArmorHudRenderer.previewStacks(targetConfig);
-                if (targetConfig.alignment == HudAlignment.HOTBAR_SPLIT) {
-                    ArmorHudRenderer.drawHotbarReference(g, sw, sh, !stacks.get(0).isEmpty(), true);
-                }
                 ArmorHudRenderer.renderEditor(g, targetConfig, stacks, sw, sh);
             })
             .onReset(() -> {
@@ -811,14 +831,5 @@ public class ArmorHudConfigScreen extends BaseConfigScreen {
         config.darkTheme = isDark;
         workingCopy.darkTheme = isDark;
         ConfigManager.save();
-    }
-
-    public static void drawRoundedRect(net.minecraft.client.gui.GuiGraphics graphics, int x, int y, int width, int height, int radius, int color) {
-        com.astrolddd.vanadium.draw.Draw.roundedRect(graphics, x, y, width, height, radius, color);
-    }
-
-    public static void drawRoundedPanel(net.minecraft.client.gui.GuiGraphics graphics, int x, int y, int width, int height, int radius, int background, int border) {
-        com.astrolddd.vanadium.draw.Draw.roundedRect(graphics, x, y, width, height, radius, background);
-        com.astrolddd.vanadium.draw.Draw.roundedOutline(graphics, x, y, width, height, radius, 1, border);
     }
 }
